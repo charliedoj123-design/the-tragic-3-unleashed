@@ -220,14 +220,21 @@ function update() {
     const movement = new THREE.Vector3(moveX, 0, moveZ);
 
 
-    if (movement.length() > 0) {
-        movement.normalize();
-        movement.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngle);
+   if (movement.length() > 0) {
+    movement.normalize();
+    movement.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngle);
 
 
-        player.position.x += movement.x * speed;
-        player.position.z += movement.z * speed;
-    }
+    player.position.x += movement.x * speed;
+    player.position.z += movement.z * speed;
+
+
+    // TURN PLAYER TOWARD MOVEMENT DIRECTION
+    const targetRotation = Math.atan2(movement.x, movement.z);
+
+
+    player.rotation.y = targetRotation;
+}
 
 
     // APPLY GRAVITY ONLY WHILE AIRBORNE
