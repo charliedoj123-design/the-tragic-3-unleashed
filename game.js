@@ -361,10 +361,10 @@ player.position.set(0, 0, 5);
 
 
 let cameraAngle = 0;
-let cameraHeight = 0.8;
+let cameraHeight = 0.3;
 
 
-const cameraDistance = 5;
+const cameraDistance = 4;
 const mouseSensitivity = 0.003;
 
 
@@ -546,7 +546,7 @@ function update() {
 
     const cameraOffset = new THREE.Vector3(
         Math.sin(cameraAngle) * cameraDistance,
-        1.0 + cameraHeight * 1.5,
+        2.2 + cameraHeight * 1.5,
         Math.cos(cameraAngle) * cameraDistance
     );
 
