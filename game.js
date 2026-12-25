@@ -136,6 +136,7 @@ function createRock(x, z, size = 1) {
     [-24, -8, 0.9],
     [12, 32, 1.1]
 ].forEach(([x, z, size]) => createRock(x, z, size));
+
 // PLAYER
 
 
