@@ -196,6 +196,23 @@ document.addEventListener('mousemove', (event) => {
     cameraHeight = THREE.MathUtils.clamp(cameraHeight, -0.5, 1.2);
 });
 
+// JUMPING AND GRAVITY
+
+
+let verticalVelocity = 0;
+let isOnGround = true;
+
+
+const jumpStrength = 0.22;
+const gravity = 0.009;
+
+
+function jump() {
+    if (isOnGround) {
+        verticalVelocity = jumpStrength;
+        isOnGround = false;
+    }
+}
 
 // KEYBOARD CONTROL
 
