@@ -271,7 +271,18 @@ function update() {
         player.position.z += rotatedMovement.z * speed;
     }
 
+// APPLY GRAVITY AND JUMPING
 
+
+    verticalVelocity -= gravity;
+    player.position.y += verticalVelocity;
+
+
+    if (player.position.y <= 0) {
+        player.position.y = 0;
+        verticalVelocity = 0;
+        isOnGround = true;
+    }
     // CAMERA FOLLOWS PLAYER
 
 
