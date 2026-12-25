@@ -1,34 +1,154 @@
 <!DOCTYPE html>
-
-
 <html lang="en">
-
-
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE TRAGIC 3</title>
+<style>
+{
+  box-sizing: border-box;
+}
 
 
-  <meta charset="UTF-8">
+body {
+  margin: 0;
+  background: #080909;
+  color: white;
+  font-family: Arial, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+}
 
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+.menu {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8%;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.95), rgba(0,0,0,.55), rgba(0,0,0,.15)),
+    linear-gradient(0deg, #050606, transparent 70%),
+    url("https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2000&q=85");
+  background-size: cover;
+  background-position: center;
+}
 
 
-  <title>The Tragic 3</title>
+.eyebrow {
+  color: #a4aaa5;
+  letter-spacing: 7px;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
 
 
+h1 {
+  font-size: clamp(48px, 9vw, 110px);
+  line-height: .9;
+  letter-spacing: -5px;
+  margin: 0;
+  font-weight: 900;
+  text-shadow: 0 5px 30px black;
+}
+
+
+h1 span {
+  color: #9c302b;
+}
+
+
+.subtitle {
+  color: #c2c5c1;
+  letter-spacing: 4px;
+  font-size: 13px;
+  margin-top: 25px;
+}
+
+
+.buttons {
+  margin-top: 55px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  max-width: 260px;
+}
+
+
+button {
+  background: rgba(10,12,11,.75);
+  color: white;
+  border: 1px solid #858b84;
+  padding: 16px 25px;
+  text-align: left;
+  letter-spacing: 3px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s;
+}
+
+
+button:hover {
+  background: #8e2825;
+  border-color: #b94a42;
+  transform: translateX(7px);
+}
+
+
+.footer {
+  position: absolute;
+  bottom: 25px;
+  left: 8%;
+  color: #858b84;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+
+#message {
+  margin-top: 25px;
+  color: #c7ccc7;
+  font-size: 14px;
+}
+</style>
 </head>
 
 
 <body>
+<div class="menu">
+  <div class="eyebrow">A WORLD LEFT BEHIND</div>
 
 
-  <h1>The Tragic 3</h1>
+  <h1>THE<br><span>TRAGIC</span><br>3</h1>
 
 
-  <p>Small island. Ruined city. Unique powers. Zombies. One final boss.</p>
+  <div class="subtitle">SURVIVE THE ISLAND.</div>
 
 
+  <div class="buttons">
+    <button onclick="startGame()">NEW GAME</button>
+    <button onclick="showMessage('Story mode coming soon.')">STORY</button>
+    <button onclick="showMessage('Character selection coming soon.')">CHARACTERS</button>
+    <button onclick="showMessage('Settings coming soon.')">SETTINGS</button>
+  </div>
+
+
+  <div id="message"></div>
+</div>
+
+
+<div class="footer">THE TRAGIC 3  |  SURVIVAL IS EVERYTHING</div>
+
+
+<script>
+function showMessage(text) {
+  document.getElementById("message").textContent = text;
+}
+
+
+function startGame() {
+  showMessage("Your story is about to begin...");
+}
+</script>
 </body>
-
-
 </html>
