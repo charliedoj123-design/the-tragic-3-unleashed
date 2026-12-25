@@ -708,7 +708,7 @@ const rightLeg = new THREE.Group();
 
 
 function createLeg(leg, x) {
-    leg.position.set(x, 0.85, 0);
+    leg.position.set(x, 1.05, 0);
     player.add(leg);
 
 
