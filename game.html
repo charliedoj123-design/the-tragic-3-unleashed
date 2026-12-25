@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE TRAGIC 3 - GAME</title>
+
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #08090d;
+        }
+
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+
+        #instructions {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            text-shadow: 0 2px 5px black;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+
+<body>
+
+
+    <div id="instructions">
+        THE TRAGIC 3<br>
+        WASD - MOVE
+    </div>
+
+
+    <script type="module" src="./game.js"></script>
+
+
+</body>
+</html>
