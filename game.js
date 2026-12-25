@@ -222,6 +222,12 @@ const keys = {};
 
 window.addEventListener('keydown', (event) => {
     keys[event.key.toLowerCase()] = true;
+
+
+    if (event.code === 'Space') {
+        event.preventDefault();
+        jump();
+    }
 });
 
 
