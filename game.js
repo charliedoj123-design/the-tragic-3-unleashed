@@ -163,7 +163,7 @@ scene.add(player);
 
 let cameraAngle = 0;
 let cameraHeight = 0.3;
-const cameraDistance = 8;
+const cameraDistance = 18;
 const mouseSensitivity = 0.003;
 
 
