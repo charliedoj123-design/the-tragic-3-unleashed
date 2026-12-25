@@ -364,7 +364,7 @@ let cameraAngle = 0;
 let cameraHeight = 0.3;
 
 
-const cameraDistance = 2;
+const cameraDistance = 2.8;
 const mouseSensitivity = 0.003;
 
 
