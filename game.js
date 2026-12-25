@@ -1,19 +1,16 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 
-// THE TRAGIC 3 - THIRD PERSON CAMERA
+// THE TRAGIC 3 - GAME ENGINE
 
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87a9b5);
-scene.fog = new THREE.Fog(0x87a9b5, 30, 180);
+scene.fog = new THREE.Fog(0x87a9b5, 40, 180);
 
 
 const camera = new THREE.PerspectiveCamera(
-    70,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    1000
+    70, window.innerWidth / window.innerHeight, 0.1, 1000
 );
 
 
@@ -31,27 +28,22 @@ const sunlight = new THREE.DirectionalLight(0xffffff, 2);
 sunlight.position.set(30, 50, 20);
 sunlight.castShadow = true;
 scene.add(sunlight);
-
-
 scene.add(new THREE.HemisphereLight(0xbad4e8, 0x34402b, 1.5));
 
 
 // GROUND
 
 
-const groundGeometry = new THREE.PlaneGeometry(200, 200, 40, 40);
-const groundMaterial = new THREE.MeshStandardMaterial({
-    color: 0x526b39,
-    roughness: 1
-});
-
-
-const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200, 40, 40),
+    new THREE.MeshStandardMaterial({ color: 0x526b39, roughness: 1 })
+);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// ISLAND SCENERY - TREES AND ROCKS
+
+// TREES
 
 
 function createTree(x, z, size = 1) {
@@ -62,8 +54,6 @@ function createTree(x, z, size = 1) {
         new THREE.CylinderGeometry(0.18 * size, 0.28 * size, 2.5 * size, 8),
         new THREE.MeshStandardMaterial({ color: 0x60402a })
     );
-
-
     trunk.position.y = 1.25 * size;
     trunk.castShadow = true;
     tree.add(trunk);
@@ -73,8 +63,6 @@ function createTree(x, z, size = 1) {
         new THREE.ConeGeometry(1.5 * size, 4 * size, 8),
         new THREE.MeshStandardMaterial({ color: 0x244b2b })
     );
-
-
     leaves.position.y = 4 * size;
     leaves.castShadow = true;
     tree.add(leaves);
@@ -85,16 +73,22 @@ function createTree(x, z, size = 1) {
 }
 
 
+[
+    [-12, -12, 1.5], [10, -18, 1.8], [-20, 5, 1.4],
+    [18, 8, 1.6], [-8, 20, 1.8], [24, -5, 1.3],
+    [-25, -20, 1.7], [5, 28, 1.5], [30, 20, 1.8],
+    [-30, 15, 1.6], [14, -32, 1.7], [-18, -35, 1.4]
+].forEach(([x, z, size]) => createTree(x, z, size));
+
+
+// ROCKS
+
+
 function createRock(x, z, size = 1) {
     const rock = new THREE.Mesh(
         new THREE.DodecahedronGeometry(size, 0),
-        new THREE.MeshStandardMaterial({
-            color: 0x77776c,
-            roughness: 1
-        })
+        new THREE.MeshStandardMaterial({ color: 0x77776c, roughness: 1 })
     );
-
-
     rock.position.set(x, size * 0.5, z);
     rock.rotation.set(Math.random(), Math.random(), Math.random());
     rock.scale.y = 0.7;
@@ -104,38 +98,12 @@ function createRock(x, z, size = 1) {
 }
 
 
-// TREES AROUND THE ISLAND
-
-
 [
-    [-12, -12, 1.5],
-    [10, -18, 1.8],
-    [-20, 5, 1.4],
-    [18, 8, 1.6],
-    [-8, 20, 1.8],
-    [24, -5, 1.3],
-    [-25, -20, 1.7],
-    [5, 28, 1.5],
-    [30, 20, 1.8],
-    [-30, 15, 1.6],
-    [14, -32, 1.7],
-    [-18, -35, 1.4]
-].forEach(([x, z, size]) => createTree(x, z, size));
-
-
-// ROCKS AROUND THE ISLAND
-
-
-[
-    [-5, -8, 1.2],
-    [7, -10, 0.8],
-    [-15, 12, 1.4],
-    [16, 15, 1],
-    [3, 18, 0.7],
-    [22, -15, 1.3],
-    [-24, -8, 0.9],
-    [12, 32, 1.1]
+    [-5, -8, 1.2], [7, -10, 0.8], [-15, 12, 1.4],
+    [16, 15, 1], [3, 18, 0.7], [22, -15, 1.3],
+    [-24, -8, 0.9], [12, 32, 1.1]
 ].forEach(([x, z, size]) => createRock(x, z, size));
+
 
 // PLAYER
 
@@ -147,8 +115,6 @@ const body = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.5, 1, 4, 8),
     new THREE.MeshStandardMaterial({ color: 0x252b36 })
 );
-
-
 body.position.y = 1;
 body.castShadow = true;
 player.add(body);
@@ -165,9 +131,26 @@ let cameraAngle = 0;
 let cameraHeight = 0.3;
 const cameraDistance = 18;
 const mouseSensitivity = 0.003;
-
-
 let isLocked = false;
+
+
+// JUMPING
+
+
+let verticalVelocity = 0;
+let isOnGround = true;
+
+
+const jumpStrength = 0.22;
+const gravity = 0.009;
+
+
+function jump() {
+    if (isOnGround) {
+        verticalVelocity = jumpStrength;
+        isOnGround = false;
+    }
+}
 
 
 // MOUSE CONTROL
@@ -191,28 +174,9 @@ document.addEventListener('mousemove', (event) => {
 
     cameraAngle -= event.movementX * mouseSensitivity;
     cameraHeight -= event.movementY * mouseSensitivity;
-
-
     cameraHeight = THREE.MathUtils.clamp(cameraHeight, -0.5, 1.2);
 });
 
-// JUMPING AND GRAVITY
-
-
-let verticalVelocity = 0;
-let isOnGround = true;
-
-
-const jumpStrength = 0.22;
-const gravity = 0.009;
-
-
-function jump() {
-    if (isOnGround) {
-        verticalVelocity = jumpStrength;
-        isOnGround = false;
-    }
-}
 
 // KEYBOARD CONTROL
 
@@ -226,14 +190,10 @@ window.addEventListener('keydown', (event) => {
 
     if (event.code === 'Space') {
         event.preventDefault();
-        jump();
+        if (!event.repeat) jump();
     }
 });
 
-
-window.addEventListener('keyup', (event) => {
-    keys[event.key.toLowerCase()] = false;
-});
 
 window.addEventListener('keyup', (event) => {
     keys[event.key.toLowerCase()] = false;
@@ -262,31 +222,30 @@ function update() {
 
     if (movement.length() > 0) {
         movement.normalize();
+        movement.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngle);
 
 
-        const rotatedMovement = movement.clone();
-        rotatedMovement.applyAxisAngle(
-            new THREE.Vector3(0, 1, 0),
-            cameraAngle
-        );
-
-
-        player.position.x += rotatedMovement.x * speed;
-        player.position.z += rotatedMovement.z * speed;
+        player.position.x += movement.x * speed;
+        player.position.z += movement.z * speed;
     }
 
-// APPLY GRAVITY AND JUMPING
+
+    // APPLY GRAVITY ONLY WHILE AIRBORNE
 
 
-    verticalVelocity -= gravity;
-    player.position.y += verticalVelocity;
+    if (!isOnGround) {
+        verticalVelocity -= gravity;
+        player.position.y += verticalVelocity;
 
 
-    if (player.position.y <= 0) {
-        player.position.y = 0;
-        verticalVelocity = 0;
-        isOnGround = true;
+        if (player.position.y <= 0) {
+            player.position.y = 0;
+            verticalVelocity = 0;
+            isOnGround = true;
+        }
     }
+
+
     // CAMERA FOLLOWS PLAYER
 
 
