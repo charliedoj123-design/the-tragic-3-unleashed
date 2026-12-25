@@ -4,155 +4,221 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>THE TRAGIC 3</title>
+
+
+<link rel="preload" as="image" href="background.png">
+
+
 <style>
 {
-  box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+
+html, body {
+    margin: 0;
+    min-height: 100%;
 }
 
 
 body {
-    margin: 0;
     min-height: 100vh;
-    background-image: url("IMG_4687.PNG");
+    background-color: #08090d;
+    background-image: url("background.png");
     background-size: cover;
-    background-position: center;
+    background-position: center center;
     background-repeat: no-repeat;
     background-attachment: fixed;
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
 
 .menu {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 8%;
-  background:
-    linear-gradient(90deg, rgba(0,0,0,.95), rgba(0,0,0,.55), rgba(0,0,0,.15)),
-    linear-gradient(0deg, #050606, transparent 70%),
-    url("IMG_4687.PNG");
-  background-size: cover;
-  background-position: center;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 7% 8% 90px;
+
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(0,0,0,.88) 0%,
+            rgba(0,0,0,.60) 35%,
+            rgba(0,0,0,.12) 100%
+        ),
+        linear-gradient(
+            0deg,
+            rgba(0,0,0,.65),
+            transparent 55%
+        );
 }
 
 
 .eyebrow {
-  color: #a4aaa5;
-  letter-spacing: 7px;
-  font-size: 12px;
-  margin-bottom: 20px;
+    color: #b4b8c0;
+    letter-spacing: 7px;
+    font-size: 12px;
+    margin-bottom: 20px;
 }
 
 
 h1 {
-  font-size: clamp(48px, 9vw, 110px);
-  line-height: .9;
-  letter-spacing: -5px;
-  margin: 0;
-  font-weight: 900;
-  text-shadow: 0 5px 30px black;
+    font-size: clamp(65px, 9vw, 115px);
+    line-height: .88;
+    letter-spacing: -5px;
+    margin: 0;
+    font-weight: 900;
+    text-shadow: 0 5px 30px black;
 }
 
 
 h1 span {
-  color: #9c302b;
+    color: #c52e35;
 }
 
 
 .subtitle {
-  color: #c2c5c1;
-  letter-spacing: 4px;
-  font-size: 13px;
-  margin-top: 25px;
+    color: #d0d0d0;
+    letter-spacing: 4px;
+    font-size: 13px;
+    margin-top: 25px;
 }
 
 
 .buttons {
-  margin-top: 45px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 260px;
-  position: relative;
-  z-index: 2;
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    width: 260px;
+    max-width: 100%;
+    position: relative;
+    z-index: 2;
 }
 
 
 button {
-  background: rgba(10,12,11,.75);
-  color: white;
-  border: 1px solid #858b84;
-  padding: 16px 25px;
-  text-align: left;
-  letter-spacing: 3px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: .2s;
+    background: rgba(10,12,18,.85);
+    color: white;
+    border: 1px solid #858b94;
+    padding: 16px 25px;
+    text-align: left;
+    letter-spacing: 3px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .2s;
 }
 
 
 button:hover {
-  background: #8e2825;
-  border-color: #b94a42;
-  transform: translateX(7px);
+    background: #a32830;
+    border-color: #e04b50;
+    transform: translateX(7px);
+}
+
+
+button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 4px;
 }
 
 
 .footer {
-  position: fixed;
-  bottom: 20px;
-  left: 8%;
-  color: #858b84;
-  font-size: 10px;
-  letter-spacing: 3px;
-  z-index: 1;
+    position: fixed;
+    bottom: 20px;
+    left: 8%;
+    color: #c0c0c0;
+    font-size: 10px;
+    letter-spacing: 3px;
+    z-index: 3;
+    text-shadow: 0 2px 8px black;
 }
 
 
 #message {
-  margin-top: 25px;
-  color: #c7ccc7;
-  font-size: 14px;
+    margin-top: 20px;
+    color: #ffffff;
+    font-size: 14px;
+    text-shadow: 0 2px 8px black;
+}
+
+
+@media (max-width: 600px) {
+    .menu {
+        padding: 12% 7% 90px;
+        background:
+            linear-gradient(90deg, rgba(0,0,0,.8), rgba(0,0,0,.3)),
+            linear-gradient(0deg, rgba(0,0,0,.7), transparent);
+    }
+
+
+    h1 {
+        font-size: clamp(55px, 15vw, 85px);
+    }
+
+
+    .footer {
+        font-size: 8px;
+    }
 }
 </style>
 </head>
 
 
 <body>
+
+
 <div class="menu">
-  <div class="eyebrow">A WORLD LEFT BEHIND</div>
 
 
-  <h1>THE<br><span>TRAGIC</span><br>3</h1>
+    <div class="eyebrow">A WORLD LEFT BEHIND</div>
 
 
-  <div class="subtitle">SURVIVE THE ISLAND.</div>
+    <h1>
+        THE<br>
+        <span>TRAGIC</span><br>
+        3
+    </h1>
 
 
-  <div class="buttons">
-    <button onclick="startGame()">NEW GAME</button>
-    <button onclick="showMessage('Story mode coming soon.')">STORY</button>
-    <button onclick="showMessage('Character selection coming soon.')">CHARACTERS</button>
-    <button onclick="showMessage('Settings coming soon.')">SETTINGS</button>
-  </div>
+    <div class="subtitle">SURVIVE THE ISLAND.</div>
 
 
-  <div id="message"></div>
+    <div class="buttons">
+        <button onclick="startGame()">NEW GAME</button>
+        <button onclick="showMessage('Story mode coming soon.')">STORY</button>
+        <button onclick="showMessage('Character selection coming soon.')">CHARACTERS</button>
+        <button onclick="showMessage('Settings coming soon.')">SETTINGS</button>
+    </div>
+
+
+    <div id="message"></div>
+
+
 </div>
 
 
-<div class="footer">THE TRAGIC 3  |  SURVIVAL IS EVERYTHING</div>
+<div class="footer">
+    THE TRAGIC 3 | SURVIVAL IS EVERYTHING
+</div>
 
 
 <script>
 function showMessage(text) {
-  document.getElementById("message").textContent = text;
+    document.getElementById("message").textContent = text;
 }
 
 
 function startGame() {
-  showMessage("Your story is about to begin...");
+    showMessage("Your story is about to begin...");
 }
 </script>
+
+
 </body>
 </html>
