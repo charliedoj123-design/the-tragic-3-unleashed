@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 
 // ==========================================
-// THE TRAGIC 3 - GAME ENGINE
+// THE TRAGIC 3 - CHUCKLE NUTS
 // ==========================================
 
 
@@ -23,16 +23,16 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
-
-
-// TIME
 
 
 const clock = new THREE.Clock();
 
 
+// ==========================================
 // LIGHTING
+// ==========================================
 
 
 const sunlight = new THREE.DirectionalLight(0xffffff, 2);
@@ -46,7 +46,9 @@ scene.add(
 );
 
 
+// ==========================================
 // GROUND
+// ==========================================
 
 
 const ground = new THREE.Mesh(
@@ -152,7 +154,7 @@ function createRock(x, z, size = 1) {
 
 
 // ==========================================
-// SUPERHERO CHARACTER
+// CHUCKLE NUTS - CHARACTER MODEL
 // ==========================================
 
 
@@ -160,126 +162,458 @@ const player = new THREE.Group();
 scene.add(player);
 
 
-const suitMaterial = new THREE.MeshStandardMaterial({
-    color: 0x202a3a,
-    roughness: 0.7
+const hoodieMaterial = new THREE.MeshStandardMaterial({
+    color: 0x777d87,
+    roughness: 0.95
 });
 
 
-const blueMaterial = new THREE.MeshStandardMaterial({
-    color: 0x009dff,
-    metalness: 0.25,
-    roughness: 0.4
+const hoodieDarkMaterial = new THREE.MeshStandardMaterial({
+    color: 0x515761,
+    roughness: 0.95
+});
+
+
+const shirtMaterial = new THREE.MeshStandardMaterial({
+    color: 0x111318,
+    roughness: 0.8
+});
+
+
+const pantsMaterial = new THREE.MeshStandardMaterial({
+    color: 0x20232b,
+    roughness: 0.9
 });
 
 
 const gloveMaterial = new THREE.MeshStandardMaterial({
-    color: 0x111827
+    color: 0x17191e,
+    roughness: 0.8
 });
 
 
 const skinMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd29a75
+    color: 0xd29a75,
+    roughness: 0.8
 });
 
 
 const hairMaterial = new THREE.MeshStandardMaterial({
+    color: 0x171313,
+    roughness: 0.95
+});
+
+
+const shoeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x101116,
+    roughness: 0.85
+});
+
+
+const zipperMaterial = new THREE.MeshStandardMaterial({
+    color: 0xb7bec6,
+    metalness: 0.65,
+    roughness: 0.35
+});
+
+
+const eyeMaterial = new THREE.MeshStandardMaterial({
     color: 0x171313
 });
 
 
-const bootMaterial = new THREE.MeshStandardMaterial({
-    color: 0x090d15
+const whiteMaterial = new THREE.MeshStandardMaterial({
+    color: 0xf2eee5
 });
 
 
-const goldMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffd447,
-    emissive: 0x664400
-});
+function makePart(parent, geometry, material, position, scale = null) {
+    const mesh = new THREE.Mesh(geometry, material);
 
 
-// TORSO
+    mesh.position.set(...position);
 
 
-const torso = new THREE.Mesh(
-    new THREE.BoxGeometry(0.85, 0.95, 0.42),
-    suitMaterial
-);
+    if (scale) {
+        mesh.scale.set(...scale);
+    }
 
 
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+
+    parent.add(mesh);
+    return mesh;
+}
+
+
+// MAIN BODY GROUP
+// The entire upper body moves together.
+
+
+const torso = new THREE.Group();
 torso.position.y = 1.55;
-torso.castShadow = true;
 player.add(torso);
 
 
-// CHEST PLATE
+// HOODIE BODY
 
 
-const chest = new THREE.Mesh(
-    new THREE.BoxGeometry(0.62, 0.65, 0.12),
-    blueMaterial
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.9, 1.05, 0.5),
+    hoodieMaterial,
+    [0, 0, 0]
 );
 
 
-chest.position.set(0, 1.65, 0.265);
-player.add(chest);
+// BLACK SHIRT VISIBLE THROUGH HOODIE
 
 
-// CHEST EMBLEM
-
-
-const emblem = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 16, 16),
-    goldMaterial
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.53, 0.78, 0.035),
+    shirtMaterial,
+    [0, 0, 0.267]
 );
 
 
-emblem.position.set(0, 1.67, 0.34);
-player.add(emblem);
+// HOODIE HOOD BEHIND HEAD
 
 
-// NECK
-
-
-const neck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.15, 0.2, 12),
-    skinMaterial
+makePart(
+    torso,
+    new THREE.SphereGeometry(0.39, 20, 16),
+    hoodieDarkMaterial,
+    [0, 0.68, -0.12],
+    [1, 1, 0.65]
 );
 
 
-neck.position.y = 2.1;
-player.add(neck);
+// HOOD OPENING
 
 
-// HEAD
-
-
-const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.32, 20, 16),
-    skinMaterial
+makePart(
+    torso,
+    new THREE.TorusGeometry(0.28, 0.045, 10, 24),
+    hoodieMaterial,
+    [0, 0.72, 0.02],
+    [1, 1.1, 0.7]
 );
 
 
-head.position.y = 2.4;
-player.add(head);
+// HOODIE ZIPPER
 
 
-// HAIR
-
-
-const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.33, 16, 12),
-    hairMaterial
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.018, 0.85, 0.025),
+    zipperMaterial,
+    [0, 0, 0.3]
 );
 
 
-hair.scale.set(1, 0.55, 1);
-hair.position.set(0, 2.61, 0);
-player.add(hair);
+// ZIPPER PULL
 
 
-// ARMS
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.045, 0.09, 0.025),
+    zipperMaterial,
+    [0, -0.36, 0.32]
+);
+
+
+// HOODIE DRAWSTRINGS
+
+
+for (const side of [-1, 1]) {
+    makePart(
+        torso,
+        new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6),
+        hoodieDarkMaterial,
+        [side * 0.12, -0.08, 0.3]
+    );
+
+
+    makePart(
+        torso,
+        new THREE.SphereGeometry(0.025, 8, 8),
+        hoodieDarkMaterial,
+        [side * 0.12, -0.21, 0.3]
+    );
+}
+
+
+// HOODIE FRONT POCKET
+
+
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.52, 0.17, 0.045),
+    hoodieDarkMaterial,
+    [0, -0.36, 0.27]
+);
+
+
+// POCKET TOP STITCHING
+
+
+makePart(
+    torso,
+    new THREE.BoxGeometry(0.53, 0.025, 0.05),
+    hoodieMaterial,
+    [0, -0.27, 0.29]
+);
+
+
+// SMALL SHOULDER DETAILS
+
+
+for (const side of [-1, 1]) {
+    makePart(
+        torso,
+        new THREE.BoxGeometry(0.13, 0.12, 0.06),
+        hoodieDarkMaterial,
+        [side * 0.39, 0.38, 0.22]
+    );
+}
+
+
+// ==========================================
+// SPIDER GRAPHIC ON SHIRT
+// ==========================================
+
+
+const spiderGroup = new THREE.Group();
+spiderGroup.position.set(0, 0.02, 0.303);
+torso.add(spiderGroup);
+
+
+// Spider body
+
+
+makePart(
+    spiderGroup,
+    new THREE.SphereGeometry(0.065, 12, 12),
+    hoodieMaterial,
+    [0, 0, 0]
+);
+
+
+// Spider head
+
+
+makePart(
+    spiderGroup,
+    new THREE.SphereGeometry(0.045, 12, 12),
+    hoodieMaterial,
+    [0, 0.09, 0]
+);
+
+
+// Spider legs
+
+
+function createSpiderLeg(points) {
+    const curve = new THREE.CatmullRomCurve3(
+        points.map(point => new THREE.Vector3(...point))
+    );
+
+
+    const geometry = new THREE.TubeGeometry(
+        curve,
+        12,
+        0.012,
+        5,
+        false
+    );
+
+
+    makePart(
+        spiderGroup,
+        geometry,
+        hoodieMaterial,
+        [0, 0, 0]
+    );
+}
+
+
+for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+        const y = 0.065 - i * 0.045;
+        const outward = 0.13 + (i % 2) * 0.035;
+
+
+        createSpiderLeg([
+            [side * 0.035, y, 0],
+            [side * outward * 0.6, y + 0.035, 0],
+            [side * outward, y - 0.025, 0]
+        ]);
+    }
+}
+
+
+// ==========================================
+// HEAD AND FACE
+// ==========================================
+
+
+const head = new THREE.Group();
+head.position.set(0, 0.91, 0);
+torso.add(head);
+
+
+// Head shape
+
+
+makePart(
+    head,
+    new THREE.SphereGeometry(0.31, 24, 20),
+    skinMaterial,
+    [0, 0, 0],
+    [0.88, 1.08, 0.9]
+);
+
+
+// EARS
+
+
+for (const side of [-1, 1]) {
+    makePart(
+        head,
+        new THREE.SphereGeometry(0.075, 12, 12),
+        skinMaterial,
+        [side * 0.27, -0.02, 0]
+    );
+}
+
+
+// EYES
+
+
+for (const side of [-1, 1]) {
+    makePart(
+        head,
+        new THREE.SphereGeometry(0.035, 12, 12),
+        whiteMaterial,
+        [side * 0.105, 0.045, 0.255]
+    );
+
+
+    makePart(
+        head,
+        new THREE.SphereGeometry(0.018, 10, 10),
+        eyeMaterial,
+        [side * 0.105, 0.045, 0.285]
+    );
+}
+
+
+// EYEBROWS
+
+
+for (const side of [-1, 1]) {
+    const eyebrow = makePart(
+        head,
+        new THREE.BoxGeometry(0.11, 0.025, 0.035),
+        hairMaterial,
+        [side * 0.105, 0.105, 0.255]
+    );
+
+
+    eyebrow.rotation.z = side * -0.12;
+}
+
+
+// NOSE
+
+
+makePart(
+    head,
+    new THREE.SphereGeometry(0.045, 12, 12),
+    skinMaterial,
+    [0, -0.025, 0.28],
+    [0.75, 0.8, 0.7]
+);
+
+
+// MOUTH
+
+
+makePart(
+    head,
+    new THREE.BoxGeometry(0.105, 0.018, 0.018),
+    hairMaterial,
+    [0, -0.13, 0.265]
+);
+
+
+// ==========================================
+// CURLY DARK HAIR
+// ==========================================
+
+
+// Main hair cap
+
+
+makePart(
+    head,
+    new THREE.SphereGeometry(0.33, 20, 16),
+    hairMaterial,
+    [0, 0.17, -0.015],
+    [1.02, 0.76, 1]
+);
+
+
+// Individual curls
+
+
+const curls = [
+    [-0.24, 0.25, 0.10],
+    [-0.15, 0.36, 0.14],
+    [-0.02, 0.38, 0.12],
+    [0.12, 0.37, 0.13],
+    [0.24, 0.27, 0.11],
+    [0.29, 0.12, 0.10],
+    [-0.29, 0.10, 0.10],
+    [-0.18, 0.18, 0.14],
+    [-0.07, 0.22, 0.13],
+    [0.08, 0.22, 0.13],
+    [0.19, 0.17, 0.13],
+    [-0.23, -0.02, 0.09],
+    [0.23, -0.02, 0.09]
+];
+
+
+curls.forEach(([x, y, size]) => {
+    makePart(
+        head,
+        new THREE.SphereGeometry(size, 12, 10),
+        hairMaterial,
+        [x, y, 0.015]
+    );
+});
+
+
+// Side hair
+
+
+for (const side of [-1, 1]) {
+    makePart(
+        head,
+        new THREE.SphereGeometry(0.12, 12, 10),
+        hairMaterial,
+        [side * 0.27, 0.02, 0],
+        [0.8, 1.2, 0.9]
+    );
+}
+
+
+// ==========================================
+// ARMS AND HOODIE SLEEVES
+// ==========================================
 
 
 const leftArm = new THREE.Group();
@@ -287,33 +621,76 @@ const rightArm = new THREE.Group();
 
 
 function createArm(arm, x) {
-    const upperArm = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.17, 0.65, 12),
-        suitMaterial
-    );
-
-
-    upperArm.position.y = -0.25;
-    arm.add(upperArm);
-
-
-    const glove = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 16, 12),
-        gloveMaterial
-    );
-
-
-    glove.position.y = -0.67;
-    arm.add(glove);
-
-
-    arm.position.set(x, 1.9, 0);
-    arm.traverse(object => {
-        if (object.isMesh) object.castShadow = true;
-    });
-
-
+    arm.position.set(x, 1.88, 0);
     player.add(arm);
+
+
+    // Upper hoodie sleeve
+
+
+    makePart(
+        arm,
+        new THREE.CylinderGeometry(0.17, 0.145, 0.57, 12),
+        hoodieMaterial,
+        [0, -0.27, 0]
+    );
+
+
+    // Elbow section
+
+
+    makePart(
+        arm,
+        new THREE.SphereGeometry(0.145, 12, 10),
+        hoodieMaterial,
+        [0, -0.55, 0]
+    );
+
+
+    // Forearm
+
+
+    makePart(
+        arm,
+        new THREE.CylinderGeometry(0.14, 0.12, 0.37, 12),
+        hoodieMaterial,
+        [0, -0.73, 0]
+    );
+
+
+    // Sleeve cuff
+
+
+    makePart(
+        arm,
+        new THREE.CylinderGeometry(0.125, 0.125, 0.11, 12),
+        hoodieDarkMaterial,
+        [0, -0.91, 0]
+    );
+
+
+    // Gloves
+
+
+    makePart(
+        arm,
+        new THREE.SphereGeometry(0.14, 14, 12),
+        gloveMaterial,
+        [0, -1.08, 0.015]
+    );
+
+
+    // Fingers
+
+
+    for (let i = -1; i <= 1; i++) {
+        makePart(
+            arm,
+            new THREE.SphereGeometry(0.045, 8, 8),
+            gloveMaterial,
+            [i * 0.065, -1.17, 0.035]
+        );
+    }
 }
 
 
@@ -321,7 +698,9 @@ createArm(leftArm, -0.55);
 createArm(rightArm, 0.55);
 
 
-// LEGS
+// ==========================================
+// LEGS AND SHOES
+// ==========================================
 
 
 const leftLeg = new THREE.Group();
@@ -329,35 +708,85 @@ const rightLeg = new THREE.Group();
 
 
 function createLeg(leg, x) {
-    const thigh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.17, 0.15, 0.75, 12),
-        suitMaterial
-    );
-
-
-    thigh.position.y = -0.35;
-    leg.add(thigh);
-
-
-    const boot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.34, 0.25, 0.48),
-        bootMaterial
-    );
-
-
-    boot.position.set(0, -0.78, 0.08);
-    leg.add(boot);
-
-
     leg.position.set(x, 0.85, 0);
-
-
-    leg.traverse(object => {
-        if (object.isMesh) object.castShadow = true;
-    });
-
-
     player.add(leg);
+
+
+    // Upper pants
+
+
+    makePart(
+        leg,
+        new THREE.CylinderGeometry(0.17, 0.15, 0.48, 12),
+        pantsMaterial,
+        [0, -0.24, 0]
+    );
+
+
+    // Knee
+
+
+    makePart(
+        leg,
+        new THREE.SphereGeometry(0.145, 12, 10),
+        pantsMaterial,
+        [0, -0.48, 0]
+    );
+
+
+    // Lower pants
+
+
+    makePart(
+        leg,
+        new THREE.CylinderGeometry(0.135, 0.12, 0.36, 12),
+        pantsMaterial,
+        [0, -0.68, 0]
+    );
+
+
+    // Ankle
+
+
+    makePart(
+        leg,
+        new THREE.CylinderGeometry(0.13, 0.13, 0.12, 12),
+        hoodieDarkMaterial,
+        [0, -0.88, 0]
+    );
+
+
+    // Shoes
+
+
+    makePart(
+        leg,
+        new THREE.BoxGeometry(0.34, 0.22, 0.48),
+        shoeMaterial,
+        [0, -0.99, 0.08]
+    );
+
+
+    // Shoe sole
+
+
+    makePart(
+        leg,
+        new THREE.BoxGeometry(0.35, 0.055, 0.49),
+        gloveMaterial,
+        [0, -1.105, 0.08]
+    );
+
+
+    // Shoe detail
+
+
+    makePart(
+        leg,
+        new THREE.BoxGeometry(0.16, 0.025, 0.025),
+        zipperMaterial,
+        [0, -0.99, 0.325]
+    );
 }
 
 
@@ -609,9 +1038,7 @@ function update() {
     }
 
 
-    // ======================================
     // WALKING AND RUNNING ANIMATIONS
-    // ======================================
 
 
     const movementAmount = Math.min(
@@ -631,18 +1058,12 @@ function update() {
         const armSwing = isRunning ? 0.75 : 0.4;
 
 
-        // LEGS
-
-
         leftLeg.rotation.x =
             Math.sin(animationTime) * legSwing * movementAmount;
 
 
         rightLeg.rotation.x =
             -Math.sin(animationTime) * legSwing * movementAmount;
-
-
-        // ARMS
 
 
         leftArm.rotation.x =
@@ -653,9 +1074,6 @@ function update() {
             Math.sin(animationTime) * armSwing * movementAmount;
 
 
-        // BODY BOB
-
-
         currentBodyBob =
             Math.abs(Math.sin(animationTime * 2)) *
             (isRunning ? 0.07 : 0.035) *
@@ -663,9 +1081,6 @@ function update() {
 
 
     } else {
-        // RETURN LIMBS TO REST POSITION
-
-
         const restBlend = 1 - Math.exp(-10 * delta);
 
 
@@ -695,7 +1110,7 @@ function update() {
     }
 
 
-    // BODY LEAN WHILE RUNNING
+    // BODY LEAN
 
 
     const targetLean =
@@ -715,9 +1130,7 @@ function update() {
     torso.position.y = 1.55 + currentBodyBob;
 
 
-    // ======================================
     // CAMERA FOLLOWS PLAYER
-    // ======================================
 
 
     const target = new THREE.Vector3(
@@ -736,9 +1149,6 @@ function update() {
 
     camera.position.copy(target).add(cameraOffset);
     camera.lookAt(target);
-
-
-    // RENDER
 
 
     renderer.render(scene, camera);
