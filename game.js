@@ -119,6 +119,19 @@ body.position.y = 1;
 body.castShadow = true;
 player.add(body);
 
+// PLAYER CHEST PLATE
+
+
+const chest = new THREE.Mesh(
+    new THREE.SphereGeometry(0.25, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0x00aaff })
+);
+
+
+chest.scale.set(1, 1.2, 0.4);
+chest.position.set(0, 1.25, 0.48);
+player.add(chest);
+
 
 player.position.set(0, 0, 5);
 scene.add(player);
