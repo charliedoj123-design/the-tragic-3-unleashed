@@ -51,7 +51,91 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+// ISLAND SCENERY - TREES AND ROCKS
 
+
+function createTree(x, z, size = 1) {
+    const tree = new THREE.Group();
+
+
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18 * size, 0.28 * size, 2.5 * size, 8),
+        new THREE.MeshStandardMaterial({ color: 0x60402a })
+    );
+
+
+    trunk.position.y = 1.25 * size;
+    trunk.castShadow = true;
+    tree.add(trunk);
+
+
+    const leaves = new THREE.Mesh(
+        new THREE.ConeGeometry(1.5 * size, 4 * size, 8),
+        new THREE.MeshStandardMaterial({ color: 0x244b2b })
+    );
+
+
+    leaves.position.y = 4 * size;
+    leaves.castShadow = true;
+    tree.add(leaves);
+
+
+    tree.position.set(x, 0, z);
+    scene.add(tree);
+}
+
+
+function createRock(x, z, size = 1) {
+    const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(size, 0),
+        new THREE.MeshStandardMaterial({
+            color: 0x77776c,
+            roughness: 1
+        })
+    );
+
+
+    rock.position.set(x, size * 0.5, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.scale.y = 0.7;
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+}
+
+
+// TREES AROUND THE ISLAND
+
+
+[
+    [-12, -12, 1.5],
+    [10, -18, 1.8],
+    [-20, 5, 1.4],
+    [18, 8, 1.6],
+    [-8, 20, 1.8],
+    [24, -5, 1.3],
+    [-25, -20, 1.7],
+    [5, 28, 1.5],
+    [30, 20, 1.8],
+    [-30, 15, 1.6],
+    [14, -32, 1.7],
+    [-18, -35, 1.4]
+].forEach(([x, z, size]) => createTree(x, z, size));
+
+
+// ROCKS AROUND THE ISLAND
+
+
+[
+    [-5, -8, 1.2],
+    [7, -10, 0.8],
+    [-15, 12, 1.4],
+    [16, 15, 1],
+    [3, 18, 0.7],
+    [22, -15, 1.3],
+    [-24, -8, 0.9],
+    [12, 32, 1.1]
+].forEach(([x, z, size]) => createRock(x, z, size));
 // PLAYER
 
 
