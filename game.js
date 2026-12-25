@@ -361,10 +361,10 @@ player.position.set(0, 0, 5);
 
 
 let cameraAngle = 0;
-let cameraHeight = 0.3;
+let cameraHeight = 0.8;
 
 
-const cameraDistance = 2.8;
+const cameraDistance = 5;
 const mouseSensitivity = 0.003;
 
 
