@@ -235,6 +235,10 @@ window.addEventListener('keyup', (event) => {
     keys[event.key.toLowerCase()] = false;
 });
 
+window.addEventListener('keyup', (event) => {
+    keys[event.key.toLowerCase()] = false;
+});
+
 
 // GAME LOOP
 
