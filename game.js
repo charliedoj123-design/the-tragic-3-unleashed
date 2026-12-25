@@ -1,7 +1,10 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 
-// THE TRAGIC 3 - GAME ENGINE
+// ==========================================
+// THE TRAGIC 3
+// GAME ENGINE
+// ==========================================
 
 
 const scene = new THREE.Scene();
@@ -10,7 +13,7 @@ scene.fog = new THREE.Fog(0x87a9b5, 40, 180);
 
 
 const camera = new THREE.PerspectiveCamera(
-    70,
+    65,
     window.innerWidth / window.innerHeight,
     0.1,
     1000
@@ -42,7 +45,7 @@ scene.add(
 
 
 const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(200, 200, 40, 40),
+    new THREE.PlaneGeometry(200, 200),
     new THREE.MeshStandardMaterial({
         color: 0x526b39,
         roughness: 1
@@ -95,10 +98,18 @@ function createTree(x, z, size = 1) {
 
 
 [
-    [-12, -12, 1.5], [10, -18, 1.8], [-20, 5, 1.4],
-    [18, 8, 1.6], [-8, 20, 1.8], [24, -5, 1.3],
-    [-25, -20, 1.7], [5, 28, 1.5], [30, 20, 1.8],
-    [-30, 15, 1.6], [14, -32, 1.7], [-18, -35, 1.4]
+    [-12, -12, 1.5],
+    [10, -18, 1.8],
+    [-20, 5, 1.4],
+    [18, 8, 1.6],
+    [-8, 20, 1.8],
+    [24, -5, 1.3],
+    [-25, -20, 1.7],
+    [5, 28, 1.5],
+    [30, 20, 1.8],
+    [-30, 15, 1.6],
+    [14, -32, 1.7],
+    [-18, -35, 1.4]
 ].forEach(([x, z, size]) => createTree(x, z, size));
 
 
@@ -125,20 +136,24 @@ function createRock(x, z, size = 1) {
 
 
 [
-    [-5, -8, 1.2], [7, -10, 0.8], [-15, 12, 1.4],
-    [16, 15, 1], [3, 18, 0.7], [22, -15, 1.3],
-    [-24, -8, 0.9], [12, 32, 1.1]
+    [-5, -8, 1.2],
+    [7, -10, 0.8],
+    [-15, 12, 1.4],
+    [16, 15, 1],
+    [3, 18, 0.7],
+    [22, -15, 1.3],
+    [-24, -8, 0.9],
+    [12, 32, 1.1]
 ].forEach(([x, z, size]) => createRock(x, z, size));
 
 
+// ==========================================
 // SUPERHERO CHARACTER
+// ==========================================
 
 
 const player = new THREE.Group();
 scene.add(player);
-
-
-// MATERIALS
 
 
 const suitMaterial = new THREE.MeshStandardMaterial({
@@ -149,7 +164,7 @@ const suitMaterial = new THREE.MeshStandardMaterial({
 
 const blueMaterial = new THREE.MeshStandardMaterial({
     color: 0x009dff,
-    metalness: 0.3,
+    metalness: 0.25,
     roughness: 0.4
 });
 
@@ -174,6 +189,12 @@ const bootMaterial = new THREE.MeshStandardMaterial({
 });
 
 
+const goldMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffd447,
+    emissive: 0x664400
+});
+
+
 // BODY
 
 
@@ -184,22 +205,20 @@ const torso = new THREE.Mesh(
 
 
 torso.position.y = 1.55;
-torso.castShadow = true;
 player.add(torso);
 
 
 // CHEST PLATE
+// The character's front faces local positive Z.
 
 
 const chest = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 20, 16),
+    new THREE.BoxGeometry(0.62, 0.65, 0.12),
     blueMaterial
 );
 
 
-chest.scale.set(1.15, 1.2, 0.35);
-chest.position.set(0, 1.68, -0.25);
-chest.castShadow = true;
+chest.position.set(0, 1.65, 0.265);
 player.add(chest);
 
 
@@ -207,15 +226,12 @@ player.add(chest);
 
 
 const emblem = new THREE.Mesh(
-    new THREE.SphereGeometry(0.09, 16, 16),
-    new THREE.MeshStandardMaterial({
-        color: 0xffd447,
-        emissive: 0x664400
-    })
+    new THREE.SphereGeometry(0.11, 16, 16),
+    goldMaterial
 );
 
 
-emblem.position.set(0, 1.68, -0.37);
+emblem.position.set(0, 1.67, 0.34);
 player.add(emblem);
 
 
@@ -242,7 +258,6 @@ const head = new THREE.Mesh(
 
 
 head.position.y = 2.4;
-head.castShadow = true;
 player.add(head);
 
 
@@ -263,10 +278,11 @@ player.add(hair);
 // ARMS
 
 
-function createArm(x, rotation) {
-    const arm = new THREE.Group();
+const leftArm = new THREE.Group();
+const rightArm = new THREE.Group();
 
 
+function createArm(arm, x) {
     const upperArm = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.17, 0.65, 12),
         suitMaterial
@@ -287,28 +303,23 @@ function createArm(x, rotation) {
     arm.add(glove);
 
 
-    arm.position.set(x, 1.88, 0);
-    arm.rotation.z = rotation;
-    arm.traverse(object => {
-        if (object.isMesh) object.castShadow = true;
-    });
-
-
+    arm.position.set(x, 1.9, 0);
     player.add(arm);
 }
 
 
-createArm(-0.55, -0.12);
-createArm(0.55, 0.12);
+createArm(leftArm, -0.55);
+createArm(rightArm, 0.55);
 
 
 // LEGS
 
 
-function createLeg(x) {
-    const leg = new THREE.Group();
+const leftLeg = new THREE.Group();
+const rightLeg = new THREE.Group();
 
 
+function createLeg(leg, x) {
     const thigh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.17, 0.15, 0.75, 12),
         suitMaterial
@@ -325,22 +336,17 @@ function createLeg(x) {
     );
 
 
-    boot.position.set(0, -0.78, -0.07);
+    boot.position.set(0, -0.78, 0.08);
     leg.add(boot);
 
 
     leg.position.set(x, 0.85, 0);
-    leg.traverse(object => {
-        if (object.isMesh) object.castShadow = true;
-    });
-
-
     player.add(leg);
 }
 
 
-createLeg(-0.22);
-createLeg(0.22);
+createLeg(leftLeg, -0.22);
+createLeg(rightLeg, 0.22);
 
 
 // STARTING POSITION
@@ -349,21 +355,25 @@ createLeg(0.22);
 player.position.set(0, 0, 5);
 
 
-// CAMERA SETTINGS
+// ==========================================
+// CAMERA
+// ==========================================
 
 
 let cameraAngle = 0;
 let cameraHeight = 0.3;
 
 
-const cameraDistance = 3;
+const cameraDistance = 2;
 const mouseSensitivity = 0.003;
 
 
 let isLocked = false;
 
 
+// ==========================================
 // JUMPING
+// ==========================================
 
 
 let verticalVelocity = 0;
@@ -382,7 +392,9 @@ function jump() {
 }
 
 
+// ==========================================
 // MOUSE CONTROL
+// ==========================================
 
 
 renderer.domElement.addEventListener('click', () => {
@@ -413,7 +425,9 @@ document.addEventListener('mousemove', (event) => {
 });
 
 
-// KEYBOARD CONTROL
+// ==========================================
+// KEYBOARD
+// ==========================================
 
 
 const keys = {};
@@ -437,7 +451,12 @@ window.addEventListener('keyup', (event) => {
 });
 
 
+// ==========================================
 // GAME LOOP
+// ==========================================
+
+
+const up = new THREE.Vector3(0, 1, 0);
 
 
 function update() {
@@ -459,19 +478,15 @@ function update() {
 
     if (movement.length() > 0) {
         movement.normalize();
-
-
-        movement.applyAxisAngle(
-            new THREE.Vector3(0, 1, 0),
-            cameraAngle
-        );
+        movement.applyAxisAngle(up, cameraAngle);
 
 
         player.position.x += movement.x * speed;
         player.position.z += movement.z * speed;
 
 
-        // ROTATE CHARACTER TOWARD MOVEMENT
+        // Turn the superhero toward the direction of travel.
+        // The model faces positive Z.
 
 
         const targetRotation = Math.atan2(
@@ -481,6 +496,25 @@ function update() {
 
 
         player.rotation.y = targetRotation;
+
+
+        // Simple walking animation
+
+
+        const walkTime = performance.now() * 0.012;
+
+
+        leftArm.rotation.x = Math.sin(walkTime) * 0.45;
+        rightArm.rotation.x = -Math.sin(walkTime) * 0.45;
+
+
+        leftLeg.rotation.x = -Math.sin(walkTime) * 0.4;
+        rightLeg.rotation.x = Math.sin(walkTime) * 0.4;
+    } else {
+        leftArm.rotation.x = 0;
+        rightArm.rotation.x = 0;
+        leftLeg.rotation.x = 0;
+        rightLeg.rotation.x = 0;
     }
 
 
@@ -512,7 +546,7 @@ function update() {
 
     const cameraOffset = new THREE.Vector3(
         Math.sin(cameraAngle) * cameraDistance,
-        1.2 + cameraHeight * 2,
+        1.0 + cameraHeight * 1.5,
         Math.cos(cameraAngle) * cameraDistance
     );
 
