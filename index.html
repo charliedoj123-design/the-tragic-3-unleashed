@@ -55,16 +55,12 @@ body {
     z-index: 2;
     width: 100%;
     min-height: 100vh;
-
-
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-
-
     text-align: center;
-    padding: 45px 20px 35px;
+    padding: 35px 20px 35px;
     color: white;
 }
 
@@ -73,7 +69,7 @@ body {
     color: #ffffff;
     font-size: 15px;
     letter-spacing: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
     text-shadow: 0 3px 12px black;
 }
 
@@ -97,7 +93,7 @@ h1 span {
     color: white;
     font-size: 16px;
     letter-spacing: 7px;
-    margin-top: 22px;
+    margin-top: 20px;
     text-shadow: 0 3px 12px black;
 }
 
@@ -106,22 +102,22 @@ h1 span {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 11px;
-    width: 300px;
+    gap: 14px;
+    width: 370px;
     max-width: 100%;
-    margin-top: 28px;
+    margin-top: 22px;
 }
 
 
 button {
     width: 100%;
-    padding: 16px;
-    background: rgba(5, 5, 8, 0.9);
+    padding: 22px;
+    background: rgba(5, 5, 8, 0.92);
     color: white;
     border: 1px solid white;
-    font-size: 14px;
+    font-size: 17px;
     font-weight: bold;
-    letter-spacing: 5px;
+    letter-spacing: 6px;
     cursor: pointer;
     transition: 0.25s;
 }
@@ -137,7 +133,7 @@ button:hover {
 #message {
     color: white;
     font-size: 16px;
-    margin-top: 18px;
+    margin-top: 16px;
     min-height: 22px;
     text-shadow: 0 3px 12px black;
 }
@@ -184,24 +180,16 @@ button:hover {
     <div class="buttons">
 
 
-        <button onclick="startGame()">
-            NEW GAME
-        </button>
+        <button onclick="startGame()">NEW GAME</button>
 
 
-        <button onclick="showMessage('Story mode coming soon.')">
-            STORY
-        </button>
+        <button onclick="showMessage('Story mode coming soon.')">STORY</button>
 
 
-        <button onclick="showMessage('Character selection coming soon.')">
-            CHARACTERS
-        </button>
+        <button onclick="showMessage('Character selection coming soon.')">CHARACTERS</button>
 
 
-        <button onclick="showMessage('Settings coming soon.')">
-            SETTINGS
-        </button>
+        <button onclick="showMessage('Settings coming soon.')">SETTINGS</button>
 
 
     </div>
@@ -214,8 +202,6 @@ button:hover {
 
 
 <script>
-
-
 function showMessage(text) {
     document.getElementById("message").textContent = text;
 }
@@ -224,8 +210,6 @@ function showMessage(text) {
 function startGame() {
     showMessage("YOUR STORY IS ABOUT TO BEGIN...");
 }
-
-
 </script>
 
 
