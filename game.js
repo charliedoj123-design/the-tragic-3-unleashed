@@ -11,7 +11,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // SCENE
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87a9b5);
-scene.fog = new THREE.Fog(0x87a9b5, 40, 180);
+scene.fog = new THREE.Fog(0x87a9b5, 45, 180);
 
 
 // CAMERA
@@ -25,15 +25,28 @@ const camera = new THREE.PerspectiveCamera(
 
 // RENDERER
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+
+renderer.domElement.style.position = 'fixed';
+renderer.domElement.style.top = '0';
+renderer.domElement.style.left = '0';
+renderer.domElement.style.width = '100%';
+renderer.domElement.style.height = '100%';
+renderer.domElement.style.zIndex = '0';
+
+
+document.body.style.margin = '0';
+document.body.style.overflow = 'hidden';
 document.body.appendChild(renderer.domElement);
 
 
-// CLOCK
 const clock = new THREE.Clock();
 
 
@@ -185,7 +198,7 @@ let modelLoaded = false;
 
 
 // ==========================================
-// LOAD CHUCKLE NUTS MODEL
+// LOADING MESSAGE
 // ==========================================
 
 
@@ -204,6 +217,11 @@ statusText.style.zIndex = '10';
 
 statusText.textContent = 'Loading Chuckle Nuts...';
 document.body.appendChild(statusText);
+
+
+// ==========================================
+// LOAD 3D MODEL
+// ==========================================
 
 
 const loader = new GLTFLoader();
@@ -225,39 +243,38 @@ loader.load(
         characterHolder.add(characterModel);
 
 
-        // Measure the model
-        const box = new THREE.Box3().setFromObject(characterModel);
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
+        // Measure original model
+        const originalBox = new THREE.Box3().setFromObject(characterModel);
+        const originalSize = new THREE.Vector3();
 
 
-        box.getSize(size);
-        box.getCenter(center);
+        originalBox.getSize(originalSize);
 
 
-        // Scale model to approximately 1.8 units tall
+        // Normalize model height
         const targetHeight = 1.8;
-        const scale = targetHeight / size.y;
+        const scale = targetHeight / originalSize.y;
 
 
         characterModel.scale.setScalar(scale);
-
-
-        // Recalculate dimensions after scaling
         characterModel.updateMatrixWorld(true);
 
 
+        // Place feet on ground and center model
         const scaledBox = new THREE.Box3().setFromObject(characterModel);
-        const scaledCenter = new THREE.Vector3();
+        const center = new THREE.Vector3();
 
 
-        scaledBox.getCenter(scaledCenter);
+        scaledBox.getCenter(center);
 
 
-        // Center model and place its feet on the ground
-        characterModel.position.x -= scaledCenter.x;
-        characterModel.position.z -= scaledCenter.z;
+        characterModel.position.x -= center.x;
+        characterModel.position.z -= center.z;
         characterModel.position.y -= scaledBox.min.y;
+
+
+        // Face the character away from the starting camera
+        characterModel.rotation.y = Math.PI;
 
 
         // Enable shadows
@@ -269,12 +286,15 @@ loader.load(
         });
 
 
-        // Set up any animations included in the GLB
+        // Set up animations if included
         if (gltf.animations && gltf.animations.length > 0) {
             mixer = new THREE.AnimationMixer(characterModel);
 
 
-            console.log('Character animations:', gltf.animations.map(a => a.name));
+            console.log(
+                'Character animations:',
+                gltf.animations.map(animation => animation.name)
+            );
 
 
             gltf.animations.forEach(function (clip) {
@@ -293,7 +313,7 @@ loader.load(
             });
 
 
-            if (!animationActions.idle && gltf.animations[0]) {
+            if (!animationActions.idle) {
                 animationActions.idle = mixer.clipAction(gltf.animations[0]);
             }
 
@@ -328,7 +348,7 @@ loader.load(
 
 
         statusText.textContent =
-            'MODEL FAILED TO LOAD - Check console for error.';
+            'MODEL FAILED TO LOAD - Check console.';
     }
 );
 
@@ -368,10 +388,10 @@ function playAnimation(name) {
 
 
 let cameraAngle = 0;
-let cameraHeight = 0.3;
+let cameraHeight = 0;
 
 
-const cameraDistance = 7;
+const cameraDistance = 6.5;
 const mouseSensitivity = 0.003;
 
 
@@ -405,20 +425,21 @@ const gravity = 32.4;
 
 
 function jump() {
-    if (isOnGround) {
-        verticalVelocity = jumpStrength;
-        isOnGround = false;
+    if (!isOnGround) return;
 
 
-        if (animationActions.jump) {
-            playAnimation('jump');
-        }
+    verticalVelocity = jumpStrength;
+    isOnGround = false;
+
+
+    if (animationActions.jump) {
+        playAnimation('jump');
     }
 }
 
 
 // ==========================================
-// MOUSE CONTROL
+// MOUSE CAMERA CONTROL
 // ==========================================
 
 
@@ -430,7 +451,8 @@ renderer.domElement.addEventListener('click', function () {
 
 
 document.addEventListener('pointerlockchange', function () {
-    isLocked = document.pointerLockElement === renderer.domElement;
+    isLocked =
+        document.pointerLockElement === renderer.domElement;
 });
 
 
@@ -486,7 +508,7 @@ window.addEventListener('blur', function () {
 
 
 // ==========================================
-// ROTATION HELPER
+// SMOOTH ROTATION
 // ==========================================
 
 
@@ -499,6 +521,18 @@ function smoothRotation(current, target, amount) {
 
     return current + difference * amount;
 }
+
+
+// ==========================================
+// CAMERA FOLLOW
+// ==========================================
+
+
+const cameraTarget = new THREE.Vector3();
+const desiredCameraPosition = new THREE.Vector3();
+
+
+let cameraInitialized = false;
 
 
 // ==========================================
@@ -539,12 +573,16 @@ function update() {
     const maxSpeed = isRunning ? runningSpeed : walkingSpeed;
 
 
-    const targetVelocity = desiredMovement.clone().multiplyScalar(maxSpeed);
+    const targetVelocity = desiredMovement
+        .clone()
+        .multiplyScalar(maxSpeed);
 
 
-    // ACCELERATION
+    // ACCELERATION AND DECELERATION
     const movementRate =
-        desiredMovement.length() > 0 ? acceleration : deceleration;
+        desiredMovement.length() > 0
+            ? acceleration
+            : deceleration;
 
 
     const blend = 1 - Math.exp(-movementRate * delta);
@@ -558,14 +596,18 @@ function update() {
     player.position.z += velocity.z * delta;
 
 
-    // PLAYER ROTATION
+    // ROTATE PLAYER TO FACE MOVEMENT DIRECTION
     const horizontalSpeed = Math.sqrt(
-        velocity.x * velocity.x + velocity.z * velocity.z
+        velocity.x * velocity.x +
+        velocity.z * velocity.z
     );
 
 
     if (horizontalSpeed > 0.15) {
-        const targetRotation = Math.atan2(velocity.x, velocity.z);
+        const targetRotation = Math.atan2(
+            velocity.x,
+            -velocity.z
+        );
 
 
         player.rotation.y = smoothRotation(
@@ -599,8 +641,10 @@ function update() {
                 playAnimation('run');
             } else if (animationActions.walk) {
                 playAnimation('walk');
-            } else if (animationActions.run && isRunning) {
+            } else if (isRunning && animationActions.run) {
                 playAnimation('run');
+            } else {
+                playAnimation('idle');
             }
         } else {
             playAnimation('idle');
@@ -608,8 +652,10 @@ function update() {
 
 
         mixer.update(delta);
+
+
     } else if (modelLoaded) {
-        // Gentle movement if the model has no animation clips
+        // Gentle body movement if no animation clips exist
         if (horizontalSpeed > 0.15 && isOnGround) {
             animationTime += delta * (isRunning ? 15 : 9);
 
@@ -626,23 +672,42 @@ function update() {
     }
 
 
-    // CAMERA FOLLOWS PLAYER
-    const target = new THREE.Vector3(
+    // ======================================
+    // THIRD-PERSON CAMERA
+    // ======================================
+
+
+    cameraTarget.set(
         player.position.x,
-        player.position.y + 1.5,
+        player.position.y + 1.15,
         player.position.z
     );
 
 
-    const cameraOffset = new THREE.Vector3(
-        Math.sin(cameraAngle) * cameraDistance,
-        2.2 + cameraHeight * 1.5,
-        Math.cos(cameraAngle) * cameraDistance
+    // Camera stays behind the character
+    desiredCameraPosition.set(
+        player.position.x + Math.sin(cameraAngle) * cameraDistance,
+        player.position.y + 2.4 + cameraHeight,
+        player.position.z + Math.cos(cameraAngle) * cameraDistance
     );
 
 
-    camera.position.copy(target).add(cameraOffset);
-    camera.lookAt(target);
+    if (!cameraInitialized) {
+        camera.position.copy(desiredCameraPosition);
+        cameraInitialized = true;
+    } else {
+        // Smoothly follow the player
+        const cameraBlend = 1 - Math.exp(-8 * delta);
+
+
+        camera.position.lerp(
+            desiredCameraPosition,
+            cameraBlend
+        );
+    }
+
+
+    camera.lookAt(cameraTarget);
 
 
     // RENDER
