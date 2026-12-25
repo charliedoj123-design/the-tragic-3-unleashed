@@ -2,8 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 
 // ==========================================
-// THE TRAGIC 3
-// GAME ENGINE
+// THE TRAGIC 3 - GAME ENGINE
 // ==========================================
 
 
@@ -25,6 +24,12 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
+
+
+// TIME
+
+
+const clock = new THREE.Clock();
 
 
 // LIGHTING
@@ -58,7 +63,9 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 
-// TREES
+// ==========================================
+// ENVIRONMENT
+// ==========================================
 
 
 function createTree(x, z, size = 1) {
@@ -111,9 +118,6 @@ function createTree(x, z, size = 1) {
     [14, -32, 1.7],
     [-18, -35, 1.4]
 ].forEach(([x, z, size]) => createTree(x, z, size));
-
-
-// ROCKS
 
 
 function createRock(x, z, size = 1) {
@@ -195,7 +199,7 @@ const goldMaterial = new THREE.MeshStandardMaterial({
 });
 
 
-// BODY
+// TORSO
 
 
 const torso = new THREE.Mesh(
@@ -205,11 +209,11 @@ const torso = new THREE.Mesh(
 
 
 torso.position.y = 1.55;
+torso.castShadow = true;
 player.add(torso);
 
 
 // CHEST PLATE
-// The character's front faces local positive Z.
 
 
 const chest = new THREE.Mesh(
@@ -304,6 +308,11 @@ function createArm(arm, x) {
 
 
     arm.position.set(x, 1.9, 0);
+    arm.traverse(object => {
+        if (object.isMesh) object.castShadow = true;
+    });
+
+
     player.add(arm);
 }
 
@@ -341,6 +350,13 @@ function createLeg(leg, x) {
 
 
     leg.position.set(x, 0.85, 0);
+
+
+    leg.traverse(object => {
+        if (object.isMesh) object.castShadow = true;
+    });
+
+
     player.add(leg);
 }
 
@@ -372,16 +388,27 @@ let isLocked = false;
 
 
 // ==========================================
-// JUMPING
+// MOVEMENT PHYSICS
 // ==========================================
+
+
+const velocity = new THREE.Vector3();
+
+
+const walkingSpeed = 7.2;
+const runningSpeed = 14.4;
+
+
+const acceleration = 32;
+const deceleration = 38;
 
 
 let verticalVelocity = 0;
 let isOnGround = true;
 
 
-const jumpStrength = 0.22;
-const gravity = 0.009;
+const jumpStrength = 13.2;
+const gravity = 32.4;
 
 
 function jump() {
@@ -409,7 +436,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 
-document.addEventListener('mousemove', (event) => {
+document.addEventListener('mousemove', event => {
     if (!isLocked) return;
 
 
@@ -433,7 +460,7 @@ document.addEventListener('mousemove', (event) => {
 const keys = {};
 
 
-window.addEventListener('keydown', (event) => {
+window.addEventListener('keydown', event => {
     keys[event.key.toLowerCase()] = true;
 
 
@@ -446,21 +473,52 @@ window.addEventListener('keydown', (event) => {
 });
 
 
-window.addEventListener('keyup', (event) => {
+window.addEventListener('keyup', event => {
     keys[event.key.toLowerCase()] = false;
 });
 
 
+window.addEventListener('blur', () => {
+    for (const key in keys) {
+        keys[key] = false;
+    }
+});
+
+
 // ==========================================
-// GAME LOOP
+// ANIMATION
 // ==========================================
+
+
+let animationTime = 0;
+let currentBodyBob = 0;
 
 
 const up = new THREE.Vector3(0, 1, 0);
+const desiredMovement = new THREE.Vector3();
+
+
+function smoothRotation(current, target, amount) {
+    const difference = Math.atan2(
+        Math.sin(target - current),
+        Math.cos(target - current)
+    );
+
+
+    return current + difference * amount;
+}
+
+
+// ==========================================
+// MAIN GAME LOOP
+// ==========================================
 
 
 function update() {
-    const speed = 0.12;
+    const delta = Math.min(clock.getDelta(), 0.05);
+
+
+    // MOVEMENT INPUT
 
 
     let moveX = 0;
@@ -473,57 +531,74 @@ function update() {
     if (keys['d']) moveX += 1;
 
 
-    const movement = new THREE.Vector3(moveX, 0, moveZ);
+    desiredMovement.set(moveX, 0, moveZ);
 
 
-    if (movement.length() > 0) {
-        movement.normalize();
-        movement.applyAxisAngle(up, cameraAngle);
-
-
-        player.position.x += movement.x * speed;
-        player.position.z += movement.z * speed;
-
-
-        // Turn the superhero toward the direction of travel.
-        // The model faces positive Z.
-
-
-        const targetRotation = Math.atan2(
-            movement.x,
-            movement.z
-        );
-
-
-        player.rotation.y = targetRotation;
-
-
-        // Simple walking animation
-
-
-        const walkTime = performance.now() * 0.012;
-
-
-        leftArm.rotation.x = Math.sin(walkTime) * 0.45;
-        rightArm.rotation.x = -Math.sin(walkTime) * 0.45;
-
-
-        leftLeg.rotation.x = -Math.sin(walkTime) * 0.4;
-        rightLeg.rotation.x = Math.sin(walkTime) * 0.4;
-    } else {
-        leftArm.rotation.x = 0;
-        rightArm.rotation.x = 0;
-        leftLeg.rotation.x = 0;
-        rightLeg.rotation.x = 0;
+    if (desiredMovement.length() > 0) {
+        desiredMovement.normalize();
+        desiredMovement.applyAxisAngle(up, cameraAngle);
     }
 
 
-    // GRAVITY
+    // WALKING AND RUNNING SPEED
+
+
+    const isRunning = keys['shift'];
+    const maxSpeed = isRunning ? runningSpeed : walkingSpeed;
+
+
+    const targetVelocity = desiredMovement.clone().multiplyScalar(maxSpeed);
+
+
+    // ACCELERATION AND DECELERATION
+
+
+    const movementRate =
+        desiredMovement.length() > 0 ? acceleration : deceleration;
+
+
+    const blend = 1 - Math.exp(-movementRate * delta);
+
+
+    velocity.lerp(targetVelocity, blend);
+
+
+    // MOVE PLAYER
+
+
+    player.position.x += velocity.x * delta;
+    player.position.z += velocity.z * delta;
+
+
+    // ROTATE PLAYER TOWARD MOVEMENT
+
+
+    const horizontalSpeed = Math.sqrt(
+        velocity.x * velocity.x + velocity.z * velocity.z
+    );
+
+
+    if (horizontalSpeed > 0.15) {
+        const targetRotation = Math.atan2(
+            velocity.x,
+            velocity.z
+        );
+
+
+        player.rotation.y = smoothRotation(
+            player.rotation.y,
+            targetRotation,
+            1 - Math.exp(-12 * delta)
+        );
+    }
+
+
+    // JUMPING AND GRAVITY
 
 
     if (!isOnGround) {
-        verticalVelocity -= gravity;
-        player.position.y += verticalVelocity;
+        verticalVelocity -= gravity * delta;
+        player.position.y += verticalVelocity * delta;
 
 
         if (player.position.y <= 0) {
@@ -534,7 +609,115 @@ function update() {
     }
 
 
+    // ======================================
+    // WALKING AND RUNNING ANIMATIONS
+    // ======================================
+
+
+    const movementAmount = Math.min(
+        horizontalSpeed / runningSpeed,
+        1
+    );
+
+
+    if (horizontalSpeed > 0.15 && isOnGround) {
+        const animationSpeed = isRunning ? 15 : 9;
+
+
+        animationTime += delta * animationSpeed;
+
+
+        const legSwing = isRunning ? 0.85 : 0.48;
+        const armSwing = isRunning ? 0.75 : 0.4;
+
+
+        // LEGS
+
+
+        leftLeg.rotation.x =
+            Math.sin(animationTime) * legSwing * movementAmount;
+
+
+        rightLeg.rotation.x =
+            -Math.sin(animationTime) * legSwing * movementAmount;
+
+
+        // ARMS
+
+
+        leftArm.rotation.x =
+            -Math.sin(animationTime) * armSwing * movementAmount;
+
+
+        rightArm.rotation.x =
+            Math.sin(animationTime) * armSwing * movementAmount;
+
+
+        // BODY BOB
+
+
+        currentBodyBob =
+            Math.abs(Math.sin(animationTime * 2)) *
+            (isRunning ? 0.07 : 0.035) *
+            movementAmount;
+
+
+    } else {
+        // RETURN LIMBS TO REST POSITION
+
+
+        const restBlend = 1 - Math.exp(-10 * delta);
+
+
+        leftLeg.rotation.x = THREE.MathUtils.lerp(
+            leftLeg.rotation.x, 0, restBlend
+        );
+
+
+        rightLeg.rotation.x = THREE.MathUtils.lerp(
+            rightLeg.rotation.x, 0, restBlend
+        );
+
+
+        leftArm.rotation.x = THREE.MathUtils.lerp(
+            leftArm.rotation.x, 0, restBlend
+        );
+
+
+        rightArm.rotation.x = THREE.MathUtils.lerp(
+            rightArm.rotation.x, 0, restBlend
+        );
+
+
+        currentBodyBob = THREE.MathUtils.lerp(
+            currentBodyBob, 0, restBlend
+        );
+    }
+
+
+    // BODY LEAN WHILE RUNNING
+
+
+    const targetLean =
+        isRunning && horizontalSpeed > 1 ? -0.12 : 0;
+
+
+    torso.rotation.x = THREE.MathUtils.lerp(
+        torso.rotation.x,
+        targetLean,
+        1 - Math.exp(-8 * delta)
+    );
+
+
+    // BODY BOB
+
+
+    torso.position.y = 1.55 + currentBodyBob;
+
+
+    // ======================================
     // CAMERA FOLLOWS PLAYER
+    // ======================================
 
 
     const target = new THREE.Vector3(
@@ -555,19 +738,34 @@ function update() {
     camera.lookAt(target);
 
 
+    // RENDER
+
+
     renderer.render(scene, camera);
+
+
     requestAnimationFrame(update);
 }
 
 
+// ==========================================
 // RESIZE
+// ==========================================
 
 
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
 });
+
+
+// START GAME
 
 
 update();
