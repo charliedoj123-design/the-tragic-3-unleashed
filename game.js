@@ -1,17 +1,19 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 
 // ==========================================
-// THE TRAGIC 3 - CHUCKLE NUTS
+// THE TRAGIC 3 - GAME ENGINE
 // ==========================================
 
 
+// SCENE
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87a9b5);
 scene.fog = new THREE.Fog(0x87a9b5, 40, 180);
 
 
+// CAMERA
 const camera = new THREE.PerspectiveCamera(
     65,
     window.innerWidth / window.innerHeight,
@@ -20,6 +22,7 @@ const camera = new THREE.PerspectiveCamera(
 );
 
 
+// RENDERER
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -29,6 +32,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 
+// CLOCK
 const clock = new THREE.Clock();
 
 
@@ -37,15 +41,18 @@ const clock = new THREE.Clock();
 // ==========================================
 
 
-const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
 sunlight.position.set(30, 50, 20);
 sunlight.castShadow = true;
 scene.add(sunlight);
 
 
-scene.add(
-    new THREE.HemisphereLight(0xbad4e8, 0x34402b, 1.5)
+const hemisphereLight = new THREE.HemisphereLight(
+    0xbad4e8,
+    0x34402b,
+    1.5
 );
+scene.add(hemisphereLight);
 
 
 // ==========================================
@@ -160,54 +167,64 @@ function createRock(x, z, size = 1) {
 // ==========================================
 
 
-// This group controls movement and rotation.
-// The imported character sits inside it.
-
-
 const player = new THREE.Group();
 scene.add(player);
-
-
-const characterModel = new THREE.Group();
-player.add(characterModel);
-
-
 player.position.set(0, 0, 5);
 
 
+const characterHolder = new THREE.Group();
+player.add(characterHolder);
+
+
+let characterModel = null;
+let mixer = null;
+let currentAction = null;
+let animationActions = {};
+let modelLoaded = false;
+
+
 // ==========================================
-// IMPORT CHUCKLE NUTS
+// LOAD CHUCKLE NUTS MODEL
 // ==========================================
+
+
+const statusText = document.createElement('div');
+
+
+statusText.style.position = 'fixed';
+statusText.style.left = '20px';
+statusText.style.bottom = '20px';
+statusText.style.color = 'white';
+statusText.style.fontFamily = 'Arial, sans-serif';
+statusText.style.fontSize = '14px';
+statusText.style.textShadow = '0 2px 5px black';
+statusText.style.zIndex = '10';
+
+
+statusText.textContent = 'Loading Chuckle Nuts...';
+document.body.appendChild(statusText);
 
 
 const loader = new GLTFLoader();
 
 
-let mixer = null;
-let idleAction = null;
-let walkAction = null;
-let runAction = null;
-let jumpAction = null;
-let currentAction = null;
-
-
-let modelLoaded = false;
+const modelPath =
+    './Meshy_AI_A_full_body_concept_art_of_a_highly_20261225_texture_optimised.glb';
 
 
 loader.load(
-    './Meshy_AI_A_full_body_concept_art_of_a_highly_20261225_texture_optimised.glb',
+    modelPath,
 
 
     function (gltf) {
+        characterModel = gltf.scene;
 
 
-        const model = gltf.scene;
+        characterHolder.add(characterModel);
 
 
-        // Calculate the original model dimensions.
-
-
-        const box = new THREE.Box3().setFromObject(model);
+        // Measure the model
+        const box = new THREE.Box3().setFromObject(characterModel);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
 
@@ -216,30 +233,33 @@ loader.load(
         box.getCenter(center);
 
 
-        // Automatically scale the character.
+        // Scale model to approximately 1.8 units tall
+        const targetHeight = 1.8;
+        const scale = targetHeight / size.y;
 
 
-        const desiredHeight = 1.8;
-        const scale = desiredHeight / size.y;
+        characterModel.scale.setScalar(scale);
 
 
-        model.scale.setScalar(scale);
+        // Recalculate dimensions after scaling
+        characterModel.updateMatrixWorld(true);
 
 
-        // Center the character and put its feet on the ground.
+        const scaledBox = new THREE.Box3().setFromObject(characterModel);
+        const scaledCenter = new THREE.Vector3();
 
 
-        model.position.set(
-            -center.x * scale,
-            -box.min.y * scale,
-            -center.z * scale
-        );
+        scaledBox.getCenter(scaledCenter);
 
 
-        // Enable shadows on the imported model.
+        // Center model and place its feet on the ground
+        characterModel.position.x -= scaledCenter.x;
+        characterModel.position.z -= scaledCenter.z;
+        characterModel.position.y -= scaledBox.min.y;
 
 
-        model.traverse(function (object) {
+        // Enable shadows
+        characterModel.traverse(function (object) {
             if (object.isMesh) {
                 object.castShadow = true;
                 object.receiveShadow = true;
@@ -247,83 +267,101 @@ loader.load(
         });
 
 
-        characterModel.add(model);
-
-
-        // Set up imported animations if available.
-
-
+        // Set up any animations included in the GLB
         if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(characterModel);
 
 
-            mixer = new THREE.AnimationMixer(model);
+            console.log('Character animations:', gltf.animations.map(a => a.name));
 
 
-            const findAnimation = function (names) {
-                return gltf.animations.find(clip =>
-                    names.some(name =>
-                        clip.name.toLowerCase().includes(name)
-                    )
-                );
-            };
+            gltf.animations.forEach(function (clip) {
+                const name = clip.name.toLowerCase();
 
 
-            const idleClip = findAnimation(['idle', 'standing']);
-            const walkClip = findAnimation(['walk']);
-            const runClip = findAnimation(['run', 'sprint']);
-            const jumpClip = findAnimation(['jump']);
+                if (name.includes('idle') || name.includes('stand')) {
+                    animationActions.idle = mixer.clipAction(clip);
+                } else if (name.includes('run') || name.includes('sprint')) {
+                    animationActions.run = mixer.clipAction(clip);
+                } else if (name.includes('walk')) {
+                    animationActions.walk = mixer.clipAction(clip);
+                } else if (name.includes('jump')) {
+                    animationActions.jump = mixer.clipAction(clip);
+                }
+            });
 
 
-            if (idleClip) idleAction = mixer.clipAction(idleClip);
-            if (walkClip) walkAction = mixer.clipAction(walkClip);
-            if (runClip) runAction = mixer.clipAction(runClip);
-            if (jumpClip) jumpAction = mixer.clipAction(jumpClip);
-
-
-            if (idleAction) {
-                idleAction.play();
-                currentAction = idleAction;
+            if (!animationActions.idle && gltf.animations[0]) {
+                animationActions.idle = mixer.clipAction(gltf.animations[0]);
             }
 
 
-            console.log(
-                'Character animations:',
-                gltf.animations.map(clip => clip.name)
-            );
-
-
-        } else {
-            console.log('The model does not contain built-in animations.');
+            playAnimation('idle');
         }
 
 
         modelLoaded = true;
+        statusText.textContent = 'Chuckle Nuts loaded! Click to play.';
 
 
-        console.log('CHUCKLE NUTS LOADED SUCCESSFULLY!');
-
-
+        console.log('Chuckle Nuts model loaded successfully.');
     },
 
 
     function (progress) {
         if (progress.total > 0) {
-            console.log(
-                'Loading Chuckle Nuts:',
-                Math.round(progress.loaded / progress.total * 100) + '%'
+            const percent = Math.round(
+                progress.loaded / progress.total * 100
             );
+
+
+            statusText.textContent =
+                'Loading Chuckle Nuts: ' + percent + '%';
         }
     },
 
 
     function (error) {
-        console.error('CHUCKLE NUTS MODEL FAILED TO LOAD:', error);
+        console.error('MODEL LOADING ERROR:', error);
+
+
+        statusText.textContent =
+            'MODEL FAILED TO LOAD - Check console for error.';
     }
 );
 
 
 // ==========================================
-// CAMERA
+// ANIMATION CONTROL
+// ==========================================
+
+
+function playAnimation(name) {
+    if (!mixer) return;
+
+
+    const nextAction = animationActions[name];
+
+
+    if (!nextAction || currentAction === nextAction) return;
+
+
+    if (currentAction) {
+        currentAction.fadeOut(0.2);
+    }
+
+
+    nextAction.reset();
+    nextAction.fadeIn(0.2);
+    nextAction.play();
+
+
+    currentAction = nextAction;
+}
+
+
+// ==========================================
+// CAMERA SETTINGS
 // ==========================================
 
 
@@ -344,6 +382,8 @@ let isLocked = false;
 
 
 const velocity = new THREE.Vector3();
+const desiredMovement = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
 
 
 const walkingSpeed = 7.2;
@@ -366,53 +406,11 @@ function jump() {
     if (isOnGround) {
         verticalVelocity = jumpStrength;
         isOnGround = false;
-    }
-}
 
 
-// ==========================================
-// ANIMATION HELPERS
-// ==========================================
-
-
-function playAction(nextAction) {
-
-
-    if (!nextAction || currentAction === nextAction) return;
-
-
-    if (currentAction) {
-        currentAction.fadeOut(0.2);
-    }
-
-
-    nextAction.reset();
-    nextAction.fadeIn(0.2);
-    nextAction.play();
-
-
-    currentAction = nextAction;
-}
-
-
-function updateCharacterAnimation(isMoving, isRunning) {
-
-
-    if (!modelLoaded || !mixer) return;
-
-
-    if (!isOnGround && jumpAction) {
-        playAction(jumpAction);
-        return;
-    }
-
-
-    if (isMoving && isRunning && runAction) {
-        playAction(runAction);
-    } else if (isMoving && walkAction) {
-        playAction(walkAction);
-    } else if (idleAction) {
-        playAction(idleAction);
+        if (animationActions.jump) {
+            playAnimation('jump');
+        }
     }
 }
 
@@ -422,21 +420,19 @@ function updateCharacterAnimation(isMoving, isRunning) {
 // ==========================================
 
 
-renderer.domElement.addEventListener('click', () => {
+renderer.domElement.addEventListener('click', function () {
     if (!isLocked) {
         renderer.domElement.requestPointerLock();
     }
 });
 
 
-document.addEventListener('pointerlockchange', () => {
+document.addEventListener('pointerlockchange', function () {
     isLocked = document.pointerLockElement === renderer.domElement;
 });
 
 
-document.addEventListener('mousemove', event => {
-
-
+document.addEventListener('mousemove', function (event) {
     if (!isLocked) return;
 
 
@@ -453,16 +449,14 @@ document.addEventListener('mousemove', event => {
 
 
 // ==========================================
-// KEYBOARD
+// KEYBOARD CONTROLS
 // ==========================================
 
 
 const keys = {};
 
 
-window.addEventListener('keydown', event => {
-
-
+window.addEventListener('keydown', function (event) {
     keys[event.key.toLowerCase()] = true;
 
 
@@ -470,17 +464,19 @@ window.addEventListener('keydown', event => {
         event.preventDefault();
 
 
-        if (!event.repeat) jump();
+        if (!event.repeat) {
+            jump();
+        }
     }
 });
 
 
-window.addEventListener('keyup', event => {
+window.addEventListener('keyup', function (event) {
     keys[event.key.toLowerCase()] = false;
 });
 
 
-window.addEventListener('blur', () => {
+window.addEventListener('blur', function () {
     for (const key in keys) {
         keys[key] = false;
     }
@@ -488,17 +484,11 @@ window.addEventListener('blur', () => {
 
 
 // ==========================================
-// ANIMATION VARIABLES
+// ROTATION HELPER
 // ==========================================
 
 
-const up = new THREE.Vector3(0, 1, 0);
-const desiredMovement = new THREE.Vector3();
-
-
 function smoothRotation(current, target, amount) {
-
-
     const difference = Math.atan2(
         Math.sin(target - current),
         Math.cos(target - current)
@@ -514,18 +504,15 @@ function smoothRotation(current, target, amount) {
 // ==========================================
 
 
+let animationTime = 0;
+let bodyBob = 0;
+
+
 function update() {
-
-
-    requestAnimationFrame(update);
-
-
     const delta = Math.min(clock.getDelta(), 0.05);
 
 
     // MOVEMENT INPUT
-
-
     let moveX = 0;
     let moveZ = 0;
 
@@ -545,9 +532,7 @@ function update() {
     }
 
 
-    // WALKING AND RUNNING SPEED
-
-
+    // WALKING AND RUNNING
     const isRunning = keys['shift'];
     const maxSpeed = isRunning ? runningSpeed : walkingSpeed;
 
@@ -555,9 +540,7 @@ function update() {
     const targetVelocity = desiredMovement.clone().multiplyScalar(maxSpeed);
 
 
-    // ACCELERATION AND DECELERATION
-
-
+    // ACCELERATION
     const movementRate =
         desiredMovement.length() > 0 ? acceleration : deceleration;
 
@@ -569,27 +552,18 @@ function update() {
 
 
     // MOVE PLAYER
-
-
     player.position.x += velocity.x * delta;
     player.position.z += velocity.z * delta;
 
 
-    // ROTATE PLAYER
-
-
+    // PLAYER ROTATION
     const horizontalSpeed = Math.sqrt(
         velocity.x * velocity.x + velocity.z * velocity.z
     );
 
 
     if (horizontalSpeed > 0.15) {
-
-
-        const targetRotation = Math.atan2(
-            velocity.x,
-            velocity.z
-        );
+        const targetRotation = Math.atan2(velocity.x, velocity.z);
 
 
         player.rotation.y = smoothRotation(
@@ -601,18 +575,12 @@ function update() {
 
 
     // JUMPING AND GRAVITY
-
-
     if (!isOnGround) {
-
-
         verticalVelocity -= gravity * delta;
         player.position.y += verticalVelocity * delta;
 
 
         if (player.position.y <= 0) {
-
-
             player.position.y = 0;
             verticalVelocity = 0;
             isOnGround = true;
@@ -621,42 +589,42 @@ function update() {
 
 
     // CHARACTER ANIMATIONS
-
-
-    const isMoving = horizontalSpeed > 0.15;
-
-
-    updateCharacterAnimation(isMoving, isRunning);
-
-
     if (mixer) {
-        mixer.update(delta);
-    }
-
-
-    // SIMPLE MOVEMENT BOB IF NO ANIMATIONS EXIST
-
-
-    if (modelLoaded && !mixer) {
-
-
-        if (isMoving && isOnGround) {
-            characterModel.position.y =
-                Math.abs(Math.sin(clock.elapsedTime * (isRunning ? 15 : 9))) *
-                (isRunning ? 0.045 : 0.025);
+        if (!isOnGround && animationActions.jump) {
+            playAnimation('jump');
+        } else if (horizontalSpeed > 0.15) {
+            if (isRunning && animationActions.run) {
+                playAnimation('run');
+            } else if (animationActions.walk) {
+                playAnimation('walk');
+            } else if (animationActions.run && isRunning) {
+                playAnimation('run');
+            }
         } else {
-            characterModel.position.y = THREE.MathUtils.lerp(
-                characterModel.position.y,
-                0,
-                1 - Math.exp(-10 * delta)
-            );
+            playAnimation('idle');
         }
+
+
+        mixer.update(delta);
+    } else if (modelLoaded) {
+        // Gentle movement if the model has no animation clips
+        if (horizontalSpeed > 0.15 && isOnGround) {
+            animationTime += delta * (isRunning ? 15 : 9);
+
+
+            bodyBob =
+                Math.abs(Math.sin(animationTime * 2)) *
+                (isRunning ? 0.07 : 0.035);
+        } else {
+            bodyBob = THREE.MathUtils.lerp(bodyBob, 0, 0.1);
+        }
+
+
+        characterHolder.position.y = bodyBob;
     }
 
 
     // CAMERA FOLLOWS PLAYER
-
-
     const target = new THREE.Vector3(
         player.position.x,
         player.position.y + 1.5,
@@ -675,18 +643,20 @@ function update() {
     camera.lookAt(target);
 
 
+    // RENDER
     renderer.render(scene, camera);
+
+
+    requestAnimationFrame(update);
 }
 
 
 // ==========================================
-// RESIZE
+// WINDOW RESIZE
 // ==========================================
 
 
-window.addEventListener('resize', () => {
-
-
+window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
 
