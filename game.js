@@ -256,11 +256,11 @@ function update() {
     );
 
 
-    const cameraOffset = new THREE.Vector3(
-        Math.sin(cameraAngle) * cameraDistance,
-        3 + cameraHeight * 5,
-        Math.cos(cameraAngle) * cameraDistance
-    );
+   const cameraOffset = new THREE.Vector3(
+    Math.sin(cameraAngle) * cameraDistance,
+    1.2 + cameraHeight * 2,
+    Math.cos(cameraAngle) * cameraDistance
+);
 
 
     camera.position.copy(target).add(cameraOffset);
