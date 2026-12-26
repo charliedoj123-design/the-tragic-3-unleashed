@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 // ==========================================
 // THE TRAGIC 3 - CHUCKLE NUTS
-// REALISTIC 3D COMIC BOOK EDITION
+// SLIMMER REALISTIC COMIC BOOK EDITION
 // ==========================================
 
 
@@ -40,7 +40,6 @@ document.body.appendChild(renderer.domElement);
 // ==========================================
 
 
-// Three bands of light: shadow, midtone, highlight.
 const toonData = new Uint8Array([
     45, 45, 45, 255,
     115, 115, 115, 255,
@@ -52,13 +51,15 @@ const toonData = new Uint8Array([
 const toonGradient = new THREE.DataTexture(
     toonData, 4, 1, THREE.RGBAFormat
 );
+
+
 toonGradient.minFilter = THREE.NearestFilter;
 toonGradient.magFilter = THREE.NearestFilter;
 toonGradient.generateMipmaps = false;
 toonGradient.needsUpdate = true;
 
 
-// Lighting
+// LIGHTING
 scene.add(new THREE.HemisphereLight(0xffffff, 0x46534a, 2.1));
 
 
@@ -73,7 +74,6 @@ sunlight.shadow.camera.bottom = -60;
 scene.add(sunlight);
 
 
-// Extra comic-style fill light
 const fillLight = new THREE.DirectionalLight(0x9abaff, 0.8);
 fillLight.position.set(15, 10, -20);
 scene.add(fillLight);
@@ -118,55 +118,23 @@ const materials = {
 };
 
 
-// Black comic outline material
-const outlineMaterial = new THREE.MeshBasicMaterial({
-    color: 0x101018,
-    side: THREE.BackSide
-});
-
-
 // ==========================================
 // OBJECT HELPERS
+// Black outline meshes have been removed.
 // ==========================================
 
 
-function makeMesh(
-    geometry,
-    material,
-    parent,
-    x, y, z,
-    outlined = true
-) {
+function makeMesh(geometry, material, parent, x, y, z) {
     const mesh = new THREE.Mesh(geometry, material);
-
-
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
-
-
-    if (outlined) {
-        const outline = new THREE.Mesh(geometry, outlineMaterial);
-        outline.position.copy(mesh.position);
-        outline.quaternion.copy(mesh.quaternion);
-        outline.scale.setScalar(1.035);
-        outline.castShadow = false;
-        outline.receiveShadow = false;
-        outline.renderOrder = 1;
-        mesh.renderOrder = 2;
-        parent.add(outline);
-    }
-
-
     return mesh;
 }
 
 
-function ellipsoid(
-    parent, material, position, scale,
-    segments = 32
-) {
+function ellipsoid(parent, material, position, scale, segments = 32) {
     const mesh = makeMesh(
         new THREE.SphereGeometry(1, segments, 24),
         material,
@@ -180,10 +148,7 @@ function ellipsoid(
 }
 
 
-function capsule(
-    parent, material, radius, length,
-    position, rotation = [0, 0, 0]
-) {
+function capsule(parent, material, radius, length, position, rotation = [0, 0, 0]) {
     const mesh = makeMesh(
         new THREE.CapsuleGeometry(radius, length, 8, 20),
         material,
@@ -197,21 +162,17 @@ function capsule(
 }
 
 
-function segment(
-    parent, material, start, end, radius
-) {
+function segment(parent, material, start, end, radius) {
     const a = new THREE.Vector3(...start);
     const b = new THREE.Vector3(...end);
     const direction = new THREE.Vector3().subVectors(b, a);
 
 
     const mesh = makeMesh(
-        new THREE.CylinderGeometry(
-            radius, radius, direction.length(), 12
-        ),
+        new THREE.CylinderGeometry(radius, radius, direction.length(), 12),
         material,
         parent,
-        ...(a.clone().add(b).multiplyScalar(0.5).toArray())
+        ...a.clone().add(b).multiplyScalar(0.5).toArray()
     );
 
 
@@ -331,7 +292,7 @@ player.add(visual);
 
 
 // ==========================================
-// TORSO AND HOODIE
+// SLIMMER TORSO AND HOODIE
 // ==========================================
 
 
@@ -339,67 +300,66 @@ const torso = new THREE.Group();
 visual.add(torso);
 
 
-// Main torso: smooth, slightly tapered silhouette
+// Main torso: narrower and less bulky
 ellipsoid(
     torso, materials.hoodie,
     [0, 1.13, 0],
-    [0.345, 0.47, 0.235]
+    [0.305, 0.46, 0.19]
 );
 
 
-// Chest and shoulder shape
+// Subtle chest shape instead of oversized chest
 ellipsoid(
     torso, materials.hoodie,
     [0, 1.36, 0],
-    [0.355, 0.22, 0.23]
+    [0.315, 0.16, 0.185]
 );
 
 
 // Black shirt underneath
 ellipsoid(
     torso, materials.shirt,
-    [0, 1.15, -0.218],
-    [0.215, 0.31, 0.045]
+    [0, 1.15, -0.176],
+    [0.19, 0.29, 0.035]
 );
 
 
 // Hood behind neck
 ellipsoid(
     torso, materials.hoodieDark,
-    [0, 1.49, 0.13],
-    [0.28, 0.25, 0.13]
+    [0, 1.49, 0.115],
+    [0.25, 0.23, 0.115]
 );
 
 
-// Hoodie front panels
+// Slimmer hoodie front panels
 ellipsoid(
     torso, materials.hoodieLight,
-    [-0.19, 1.14, -0.183],
-    [0.15, 0.36, 0.075]
+    [-0.155, 1.14, -0.145],
+    [0.125, 0.345, 0.055]
 );
 
 
 ellipsoid(
     torso, materials.hoodie,
-    [0.19, 1.14, -0.183],
-    [0.15, 0.36, 0.075]
+    [0.155, 1.14, -0.145],
+    [0.125, 0.345, 0.055]
 );
 
 
 // Zipper
 segment(
     torso, materials.zipper,
-    [0, 1.43, -0.263],
-    [0, 0.85, -0.22],
-    0.009
+    [0, 1.43, -0.207],
+    [0, 0.85, -0.18],
+    0.008
 );
 
 
-// Zipper pull
 ellipsoid(
     torso, materials.zipper,
-    [0, 1.42, -0.27],
-    [0.018, 0.035, 0.012],
+    [0, 1.42, -0.215],
+    [0.016, 0.03, 0.01],
     12
 );
 
@@ -407,29 +367,27 @@ ellipsoid(
 // Hoodie drawstrings
 for (const side of [-1, 1]) {
     segment(
-        torso,
-        materials.hoodieDark,
-        [side * 0.07, 1.42, -0.245],
-        [side * 0.09, 1.20, -0.26],
-        0.009
+        torso, materials.hoodieDark,
+        [side * 0.065, 1.42, -0.195],
+        [side * 0.085, 1.20, -0.205],
+        0.008
     );
 }
 
 
-// Hoodie front pocket
+// Front pocket
 ellipsoid(
     torso, materials.hoodieDark,
-    [0, 0.94, -0.212],
-    [0.205, 0.085, 0.035]
+    [0, 0.94, -0.178],
+    [0.18, 0.075, 0.025]
 );
 
 
-// Pocket top seam
 segment(
     torso, materials.hoodieLight,
-    [-0.16, 1.01, -0.246],
-    [0.16, 1.01, -0.246],
-    0.006
+    [-0.14, 1.01, -0.20],
+    [0.14, 1.01, -0.20],
+    0.005
 );
 
 
@@ -440,16 +398,16 @@ segment(
 
 ellipsoid(
     torso, materials.spider,
-    [0, 1.15, -0.267],
-    [0.035, 0.055, 0.012],
+    [0, 1.15, -0.215],
+    [0.03, 0.05, 0.009],
     16
 );
 
 
 ellipsoid(
     torso, materials.spider,
-    [0, 1.21, -0.265],
-    [0.024, 0.025, 0.012],
+    [0, 1.21, -0.213],
+    [0.02, 0.022, 0.009],
     16
 );
 
@@ -461,20 +419,18 @@ for (const side of [-1, 1]) {
 
 
         segment(
-            torso,
-            materials.spider,
-            [side * 0.015, y, -0.27],
-            [side * spread, y + 0.025, -0.27],
-            0.006
+            torso, materials.spider,
+            [side * 0.015, y, -0.218],
+            [side * spread, y + 0.025, -0.218],
+            0.005
         );
 
 
         segment(
-            torso,
-            materials.spider,
-            [side * spread, y + 0.025, -0.27],
-            [side * (spread + 0.025), y - 0.015, -0.27],
-            0.006
+            torso, materials.spider,
+            [side * spread, y + 0.025, -0.218],
+            [side * (spread + 0.025), y - 0.015, -0.218],
+            0.005
         );
     }
 }
@@ -498,7 +454,7 @@ capsule(
 );
 
 
-// Head shape
+// Head
 ellipsoid(
     head, materials.skin,
     [0, 0, 0],
@@ -562,7 +518,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Eye highlights
     ellipsoid(
         head, materials.white,
         [side * 0.071, 0.045, -0.205],
@@ -571,10 +526,8 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Eyebrows
     segment(
-        head,
-        materials.eyebrow,
+        head, materials.eyebrow,
         [side * 0.13, 0.095, -0.17],
         [side * 0.045, 0.105, -0.18],
         0.012
@@ -582,7 +535,7 @@ for (const side of [-1, 1]) {
 }
 
 
-// Nose bridge
+// Nose
 ellipsoid(
     head, materials.skinLight,
     [0, -0.005, -0.18],
@@ -591,7 +544,6 @@ ellipsoid(
 );
 
 
-// Nose tip
 ellipsoid(
     head, materials.skin,
     [0, -0.052, -0.205],
@@ -609,7 +561,6 @@ segment(
 );
 
 
-// Lower lip
 ellipsoid(
     head, materials.skinLight,
     [0, -0.151, -0.174],
@@ -623,7 +574,6 @@ ellipsoid(
 // ==========================================
 
 
-// Main hair cap
 ellipsoid(
     head, materials.hair,
     [0, 0.13, 0.025],
@@ -631,7 +581,6 @@ ellipsoid(
 );
 
 
-// Hairline across forehead
 ellipsoid(
     head, materials.hair,
     [0, 0.10, -0.12],
@@ -639,7 +588,6 @@ ellipsoid(
 );
 
 
-// Curly hair: varied sizes and positions
 for (let i = 0; i < 48; i++) {
     const angle = i * 2.399;
     const radius = 0.055 + (i % 5) * 0.027;
@@ -647,8 +595,6 @@ for (let i = 0; i < 48; i++) {
 
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius * 0.75;
-
-
     const y = 0.16 + (i % 4) * 0.025;
 
 
@@ -672,17 +618,16 @@ for (let i = 0; i < 48; i++) {
 }
 
 
-// Side curls
 for (const side of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
         ellipsoid(
             head,
-            i % 2 === 0
-                ? materials.hair
-                : materials.hairLight,
-            [side * (0.18 + (i % 2) * 0.015),
-             0.10 - i * 0.035,
-             -0.015 + i * 0.035],
+            i % 2 === 0 ? materials.hair : materials.hairLight,
+            [
+                side * (0.18 + (i % 2) * 0.015),
+                0.10 - i * 0.035,
+                -0.015 + i * 0.035
+            ],
             [0.045, 0.05, 0.05],
             14
         );
@@ -700,27 +645,27 @@ const arms = {};
 
 for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.36, 1.37, 0);
+
+
+    // Arms moved slightly inward to match slimmer chest
+    arm.position.set(side * 0.325, 1.37, 0);
     visual.add(arm);
 
 
-    // Shoulder
     ellipsoid(
         arm, materials.hoodie,
         [0, -0.045, 0],
-        [0.145, 0.15, 0.15]
+        [0.125, 0.135, 0.13]
     );
 
 
-    // Upper sleeve
     capsule(
         arm, materials.hoodie,
-        0.105, 0.28,
+        0.095, 0.28,
         [0, -0.20, 0]
     );
 
 
-    // Elbow pivot
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.39, 0);
     arm.add(elbow);
@@ -729,27 +674,24 @@ for (const side of [-1, 1]) {
     ellipsoid(
         elbow, materials.hoodie,
         [0, 0, 0],
-        [0.105, 0.11, 0.11]
+        [0.10, 0.105, 0.105]
     );
 
 
-    // Forearm
     capsule(
         elbow, materials.hoodie,
-        0.09, 0.26,
+        0.085, 0.26,
         [0, -0.16, 0]
     );
 
 
-    // Cuff
     capsule(
         elbow, materials.hoodieDark,
-        0.093, 0.035,
+        0.088, 0.035,
         [0, -0.33, 0]
     );
 
 
-    // Wrist
     capsule(
         elbow, materials.skin,
         0.064, 0.08,
@@ -757,7 +699,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Palm
     ellipsoid(
         elbow, materials.skin,
         [0, -0.46, -0.015],
@@ -765,7 +706,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Fingers
     for (let finger = 0; finger < 4; finger++) {
         const fx = (finger - 1.5) * 0.033;
 
@@ -778,7 +718,6 @@ for (const side of [-1, 1]) {
     }
 
 
-    // Thumb
     capsule(
         elbow, materials.skin,
         0.018, 0.045,
@@ -805,7 +744,6 @@ for (const side of [-1, 1]) {
     visual.add(leg);
 
 
-    // Hip connection
     ellipsoid(
         leg, materials.pants,
         [0, -0.045, 0],
@@ -813,7 +751,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Upper leg
     capsule(
         leg, materials.pants,
         0.115, 0.32,
@@ -821,7 +758,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Knee pivot
     const knee = new THREE.Group();
     knee.position.set(0, -0.39, 0);
     leg.add(knee);
@@ -834,7 +770,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Lower leg
     capsule(
         knee, materials.pants,
         0.10, 0.30,
@@ -842,7 +777,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Ankle
     capsule(
         knee, materials.pants,
         0.085, 0.09,
@@ -850,7 +784,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Shoe body
     ellipsoid(
         knee, materials.shoes,
         [0, -0.425, -0.075],
@@ -858,7 +791,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Shoe toe
     ellipsoid(
         knee, materials.shoes,
         [0, -0.44, -0.19],
@@ -866,7 +798,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // White sole
     ellipsoid(
         knee, materials.sole,
         [0, -0.482, -0.09],
@@ -874,7 +805,6 @@ for (const side of [-1, 1]) {
     );
 
 
-    // Shoe stripe
     segment(
         knee, materials.white,
         [-0.055, -0.40, -0.13],
@@ -970,7 +900,6 @@ document.addEventListener('keydown', function (event) {
     }
 
 
-    // F toggles flying
     if (event.code === 'KeyF' && !event.repeat) {
         isFlying = !isFlying;
 
@@ -1293,7 +1222,8 @@ function update() {
         );
 
 
-        player.rotation.y += angleDifference * Math.min(1, delta * 12);
+        player.rotation.y +=
+            angleDifference * Math.min(1, delta * 12);
 
 
     } else {
@@ -1309,7 +1239,8 @@ function update() {
             );
 
 
-            player.rotation.y += angleDifference * Math.min(1, delta * 5);
+            player.rotation.y +=
+                angleDifference * Math.min(1, delta * 5);
         }
     }
 
@@ -1372,7 +1303,7 @@ window.addEventListener('resize', function () {
 // ==========================================
 
 
-console.log('THE TRAGIC 3 - CHUCKLE NUTS COMIC EDITION LOADED');
+console.log('THE TRAGIC 3 - SLIM COMIC CHUCKLE NUTS LOADED');
 
 
 update();
