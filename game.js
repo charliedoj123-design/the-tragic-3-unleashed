@@ -385,16 +385,12 @@ segment(torso, materials.spider,
 // ==========================================
 
 const head = new THREE.Group();
-
-// Raise the head so more neck is visible
 head.position.set(0, 1.78, 0);
 torso.add(head);
 
-// Longer neck
 capsule(head, materials.skin, 0.105, 0.46,
 [0, -0.30, 0], [0, 0, 0], true);
 
-// Neck highlights and shadows
 ellipsoid(head, materials.skinLight,
 [0, -0.27, -0.085], [0.075, 0.19, 0.045]);
 
@@ -452,6 +448,7 @@ segment(head, materials.mouth,
 // DETAILED CURLY HAIR
 // ==========================================
 
+// Main hair cap
 ellipsoid(head, materials.hair,
 [0, 0.13, 0.025], [0.225, 0.15, 0.20], 40, true);
 
@@ -543,6 +540,72 @@ head.add(strand);
 }
 
 // ==========================================
+// NEW: FULL BACK-OF-HEAD HAIR
+// ==========================================
+
+// Rounded hair base covering the back of the skull.
+// Positive Z is the back of the character.
+ellipsoid(head, materials.hair,
+[0, 0.025, 0.115],
+[0.195, 0.205, 0.13], 32, true);
+
+// Back curls distributed over the rear surface
+for (let row = 0; row < 7; row++) {
+const y = 0.17 - row * 0.052;
+
+for (let col = -3; col <= 3; col++) {
+const x = col * 0.047 + (row % 2) * 0.018;
+
+const normalizedX = x / 0.20;
+const sideDepth = Math.sqrt(
+Math.max(0.12, 1 - normalizedX * normalizedX)
+);
+
+const z = 0.115 + sideDepth * 0.105;
+
+const size = 0.035 + ((row + col + 8) % 3) * 0.006;
+
+let hairMaterial = materials.hair;
+
+if ((row + col) % 5 === 0) {
+hairMaterial = materials.hairHighlight;
+} else if ((row + col) % 3 === 0) {
+hairMaterial = materials.hairLight;
+}
+
+ellipsoid(head, hairMaterial,
+[x, y, z],
+[size, size * 0.95, size * 0.8],
+16);
+}
+}
+
+// Extra curls around the lower back and nape
+for (let i = 0; i < 19; i++) {
+const x = (i - 9) * 0.019;
+const y = -0.075 + (i % 3) * 0.018;
+
+ellipsoid(head,
+i % 4 === 0 ? materials.hairHighlight : materials.hair,
+[x, y, 0.19],
+[0.035, 0.04, 0.04],
+14);
+}
+
+// Extra side-back curls to connect the sides to the back
+for (const side of [-1, 1]) {
+for (let i = 0; i < 8; i++) {
+const y = 0.12 - i * 0.033;
+
+ellipsoid(head,
+i % 3 === 0 ? materials.hairLight : materials.hair,
+[side * (0.16 + (i % 2) * 0.012), y, 0.105],
+[0.045, 0.043, 0.05],
+14);
+}
+}
+
+// ==========================================
 // MUSCULAR ARMS
 // ==========================================
 
@@ -550,7 +613,9 @@ const arms = {};
 
 for (const side of [-1, 1]) {
 const arm = new THREE.Group();
-arm.position.set(side * 0.36, 1.37, 0);
+
+// Move arms slightly forward, away from the cape.
+arm.position.set(side * 0.36, 1.37, -0.20);
 torso.add(arm);
 
 ellipsoid(arm, materials.hoodie,
@@ -660,7 +725,7 @@ legs[side] = { hip: leg, knee };
 }
 
 // ==========================================
-// CURVED CAPE WITH ROUNDED EDGES
+// LONGER CAPE WITH CURVED EDGES
 // ==========================================
 
 const capeGroup = new THREE.Group();
@@ -668,8 +733,8 @@ torso.add(capeGroup);
 
 capeGroup.position.set(0, 1.48, 0.12);
 
-const capeWidthSegments = 32;
-const capeLengthSegments = 32;
+const capeWidthSegments = 36;
+const capeLengthSegments = 40;
 
 const capeGeometry = new THREE.BufferGeometry();
 const capeVertices = [];
@@ -681,27 +746,31 @@ const t = y / capeLengthSegments;
 for (let x = 0; x <= capeWidthSegments; x++) {
 const u = (x / capeWidthSegments) * 2 - 1;
 
-// Cape widens toward the bottom
+// Wider, more flowing lower cape
 const width =
 0.34 +
-t * 0.52 +
-Math.sin(t * Math.PI) * 0.12;
+t * 0.62 +
+Math.sin(t * Math.PI) * 0.14;
 
-// Rounded shoulder wrap
+// Wrap around the shoulders
 const shoulderWrap =
 Math.pow(Math.abs(u), 2) * 0.13;
 
-const lowerCurve = t * 0.11;
+// Slightly curved lower hem
+const lowerCurve =
+Math.pow(Math.abs(u), 2) * 0.10 * t;
 
-// Lift the outer bottom corners.
-// This creates a curved, flowing cape edge.
+// Rounded raised outer edges
 const curvedEdge =
-Math.pow(Math.abs(u), 2.5) * t * 0.16;
+Math.pow(Math.abs(u), 2.5) * t * 0.19;
+
+// Longer cape: now extends farther down the back
+const capeDrop = 1.95;
 
 capeVertices.push(
 u * width,
--t * 1.55 + curvedEdge,
-0.16 - shoulderWrap + lowerCurve
+-t * capeDrop + curvedEdge + lowerCurve,
+0.16 - shoulderWrap + t * 0.11
 );
 }
 }
@@ -762,11 +831,11 @@ const baseIndex = index * 3;
 
 const wave =
 Math.sin(time * 5 - t * 7 + u * 2) *
-0.12 * t * intensity;
+0.14 * t * intensity;
 
 const flutter =
 Math.sin(time * 8 + u * 5 + t * 4) *
-0.04 * t * intensity;
+0.045 * t * intensity;
 
 const outwardCurve =
 Math.pow(Math.abs(u), 2.2) * 0.13 +
@@ -783,7 +852,7 @@ capeBasePositions[baseIndex] +
 u * t * 0.035 * Math.sin(time * 3)
 );
 
-// Preserve the raised, curved cape edges
+// Keep the curved lower edge
 positions.setY(
 index,
 capeBasePositions[baseIndex + 1]
@@ -1027,9 +1096,15 @@ for (const side of [-1, 1]) {
 const arm = arms[side];
 const leg = legs[side];
 
-const armTarget = isFlying
+let armTarget = isFlying
 ? armSwing
 : armSwing * wave * side;
+
+// Keep the arms from swinging backward through the cape.
+// A small forward-facing angle keeps the hands clear.
+if (!isFlying) {
+armTarget = Math.max(armTarget, 0.16);
+}
 
 arm.shoulder.rotation.x = THREE.MathUtils.damp(
 arm.shoulder.rotation.x,
@@ -1045,9 +1120,14 @@ side * THREE.MathUtils.lerp(0.04, 0.12, flightLean),
 delta
 );
 
+const elbowTarget = isFlying
+? -0.12
+: (isMoving ? -0.25 : -0.05);
+
+// Keep the forearms angled forward too.
 arm.elbow.rotation.x = THREE.MathUtils.damp(
 arm.elbow.rotation.x,
-isFlying ? -0.12 : (isMoving ? -0.25 : -0.05),
+Math.max(elbowTarget, 0.08),
 7,
 delta
 );
