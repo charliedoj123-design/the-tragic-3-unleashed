@@ -742,7 +742,7 @@ window.addEventListener('resize', function () {
 
 update();
 
-You, Now
+
 
 
 // ==========================================
