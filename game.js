@@ -207,6 +207,17 @@ loader.load(
 
     function (gltf) {
         characterModel = gltf.scene;
+        console.log("CHUCKLE NUTS MODEL LOADED");
+
+
+characterModel.traverse(function (object) {
+    if (object.isSkinnedMesh) {
+        console.log("SKELETON FOUND:", object.skeleton.bones.map(bone => bone.name));
+    }
+});
+
+
+console.log("ANIMATION CLIPS:", gltf.animations.length);
 
 
         characterModel.traverse(function (object) {
