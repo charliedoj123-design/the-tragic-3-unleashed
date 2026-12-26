@@ -101,9 +101,10 @@ skin: toonMaterial(0xb77d59),
 skinLight: toonMaterial(0xd69a72),
 skinDark: toonMaterial(0x805039),
 
+// ALL HAIR MATERIALS NOW USE THE SAME DARK COLOR
 hair: toonMaterial(0x211711),
-hairLight: toonMaterial(0x493023),
-hairHighlight: toonMaterial(0x765039),
+hairLight: toonMaterial(0x211711),
+hairHighlight: toonMaterial(0x211711),
 
 white: toonMaterial(0xf1eee8),
 eye: toonMaterial(0x17120f),
@@ -478,15 +479,7 @@ const y = 0.15 + (i % 6) * 0.016;
 
 const curlSize = 0.024 + (i % 4) * 0.009;
 
-let material = materials.hair;
-
-if (i % 11 === 0) {
-material = materials.hairHighlight;
-} else if (i % 3 === 0) {
-material = materials.hairLight;
-}
-
-ellipsoid(head, material,
+ellipsoid(head, materials.hair,
 [x, y, z],
 [curlSize, curlSize * 0.88, curlSize * 0.95],
 16);
@@ -500,8 +493,7 @@ const x = Math.cos(angle) * radius;
 const z = Math.sin(angle) * radius * 0.72;
 const y = 0.18 + (i % 4) * 0.014;
 
-ellipsoid(head,
-i % 5 === 0 ? materials.hairHighlight : materials.hairLight,
+ellipsoid(head, materials.hair,
 [x, y, z],
 [0.013, 0.021, 0.013],
 10);
@@ -512,8 +504,7 @@ for (let i = 0; i < 11; i++) {
 const y = 0.12 - i * 0.025;
 const z = -0.025 + (i % 3) * 0.045;
 
-ellipsoid(head,
-i % 3 === 0 ? materials.hairLight : materials.hair,
+ellipsoid(head, materials.hair,
 [side * (0.17 + (i % 2) * 0.025), y, z],
 [0.045, 0.042, 0.045],
 16);
@@ -523,8 +514,7 @@ i % 3 === 0 ? materials.hairLight : materials.hair,
 for (let i = 0; i < 9; i++) {
 const x = (i - 4) * 0.039;
 
-ellipsoid(head,
-i % 2 === 0 ? materials.hairLight : materials.hair,
+ellipsoid(head, materials.hair,
 [x, 0.075, -0.155],
 [0.034, 0.045, 0.035],
 16);
@@ -541,7 +531,7 @@ new THREE.Vector3(x + 0.018, 0.19, -0.14)
 
 const strand = new THREE.Mesh(
 new THREE.TubeGeometry(curve, 8, 0.004, 5, false),
-i % 3 === 0 ? materials.hairHighlight : materials.hairLight
+materials.hair
 );
 
 head.add(strand);
@@ -570,15 +560,7 @@ const z = 0.115 + sideDepth * 0.105;
 
 const size = 0.035 + ((row + col + 8) % 3) * 0.006;
 
-let hairMaterial = materials.hair;
-
-if ((row + col) % 5 === 0) {
-hairMaterial = materials.hairHighlight;
-} else if ((row + col) % 3 === 0) {
-hairMaterial = materials.hairLight;
-}
-
-ellipsoid(head, hairMaterial,
+ellipsoid(head, materials.hair,
 [x, y, z],
 [size, size * 0.95, size * 0.8],
 16);
@@ -589,8 +571,7 @@ for (let i = 0; i < 19; i++) {
 const x = (i - 9) * 0.019;
 const y = -0.075 + (i % 3) * 0.018;
 
-ellipsoid(head,
-i % 4 === 0 ? materials.hairHighlight : materials.hair,
+ellipsoid(head, materials.hair,
 [x, y, 0.19],
 [0.035, 0.04, 0.04],
 14);
@@ -600,49 +581,10 @@ for (const side of [-1, 1]) {
 for (let i = 0; i < 8; i++) {
 const y = 0.12 - i * 0.033;
 
-ellipsoid(head,
-i % 3 === 0 ? materials.hairLight : materials.hair,
+ellipsoid(head, materials.hair,
 [side * (0.16 + (i % 2) * 0.012), y, 0.105],
 [0.045, 0.043, 0.05],
 14);
-}
-}
-
-// ==========================================
-// SOLID HAIR COLOR DURING FLIGHT
-// ==========================================
-
-const hairMaterials = new Set([
-materials.hair,
-materials.hairLight,
-materials.hairHighlight
-]);
-
-const hairMeshes = [];
-
-head.traverse((object) => {
-if (
-object.isMesh &&
-hairMaterials.has(object.material)
-) {
-hairMeshes.push({
-mesh: object,
-original: object.material
-});
-}
-});
-
-let hairFlightMode = false;
-
-function updateHairFlightColor() {
-if (hairFlightMode === isFlying) return;
-
-hairFlightMode = isFlying;
-
-for (const item of hairMeshes) {
-item.mesh.material = isFlying
-? materials.hair
-: item.original;
 }
 }
 
@@ -655,7 +597,6 @@ const arms = {};
 for (const side of [-1, 1]) {
 const arm = new THREE.Group();
 
-// Arms brought closer to their natural position
 arm.position.set(side * 0.36, 1.37, -0.08);
 torso.add(arm);
 
@@ -1047,10 +988,9 @@ const cameraHeight = 2.1;
 
 let pointerLocked = false;
 
+// Click game screen to control camera
 renderer.domElement.addEventListener('click', function () {
-if (!menuOpen) {
 renderer.domElement.requestPointerLock();
-}
 });
 
 document.addEventListener('pointerlockchange', function () {
@@ -1059,7 +999,7 @@ document.pointerLockElement === renderer.domElement;
 });
 
 document.addEventListener('mousemove', function (event) {
-if (!pointerLocked || menuOpen) return;
+if (!pointerLocked) return;
 
 cameraYaw -= event.movementX * 0.0025;
 cameraPitch -= event.movementY * 0.002;
@@ -1074,8 +1014,6 @@ cameraPitch, -0.35, 0.65
 // ==========================================
 
 document.addEventListener('keydown', function (event) {
-if (menuOpen) return;
-
 keys[event.code] = true;
 
 if (event.code === 'Space' && !event.repeat) {
@@ -1328,11 +1266,10 @@ head.rotation.z, 0, 8, delta
 }
 
 // ==========================================
-// HEALTH BAR, MINIMAP AND MAIN MENU
+// HEALTH BAR AND MINIMAP
 // ==========================================
 
 let health = 100;
-let menuOpen = false;
 
 const hud = document.createElement('div');
 
@@ -1411,7 +1348,10 @@ health += amount;
 updateHealthBar();
 }
 
+// ==========================================
 // MINIMAP
+// ==========================================
+
 const minimap = document.createElement('canvas');
 
 minimap.width = 180;
@@ -1509,7 +1449,10 @@ ctx.restore();
 ctx.restore();
 }
 
-// MENU BUTTON
+// ==========================================
+// MENU BUTTON - RETURN TO ORIGINAL MAIN MENU
+// ==========================================
+
 const menuButton = document.createElement('button');
 
 menuButton.textContent = 'MENU';
@@ -1532,74 +1475,14 @@ z-index:20;
 
 document.body.appendChild(menuButton);
 
-// MAIN MENU OVERLAY
-const menuOverlay = document.createElement('div');
-
-menuOverlay.style.cssText = `
-position:fixed;
-inset:0;
-display:none;
-align-items:center;
-justify-content:center;
-flex-direction:column;
-background:rgba(5,10,18,0.92);
-color:white;
-z-index:30;
-font-family:Arial,sans-serif;
-`;
-
-menuOverlay.innerHTML = `
-<h1 style="
-font-size:48px;
-letter-spacing:5px;
-text-shadow:4px 4px #b51224;
-margin-bottom:8px;
-">THE TRAGIC 3</h1>
-
-<h2 style="
-color:#e6ad20;
-margin-bottom:35px;
-">CHUCKLE NUTS</h2>
-
-<button id="resumeButton" style="
-padding:15px 55px;
-font-size:19px;
-font-weight:bold;
-color:white;
-background:#b51224;
-border:2px solid white;
-border-radius:5px;
-cursor:pointer;
-">PLAY / RESUME</button>
-`;
-
-document.body.appendChild(menuOverlay);
-
-function openMenu() {
-menuOpen = true;
-
-for (const key in keys) {
-keys[key] = false;
-}
-
+// Return to the original index.html main menu
+menuButton.addEventListener('click', function () {
 if (document.pointerLockElement) {
 document.exitPointerLock();
 }
 
-menuOverlay.style.display = 'flex';
-}
-
-function closeMenu() {
-menuOpen = false;
-menuOverlay.style.display = 'none';
-}
-
-menuButton.addEventListener('click', openMenu);
-
-document.getElementById('resumeButton').addEventListener(
-'click',
-closeMenu
-);
+window.location.href = './index.html';
+});
 
 // ==========================================
 // GAME LOOP
@@ -1615,12 +1498,6 @@ function update() {
 requestAnimationFrame(update);
 
 const delta = Math.min(clock.getDelta(), 0.05);
-
-// Pause game while menu is open
-if (menuOpen) {
-renderer.render(scene, camera);
-return;
-}
 
 let moveForward = 0;
 let moveSideways = 0;
@@ -1750,8 +1627,6 @@ isGrounded = true;
 // UPDATE CHARACTER AND EFFECTS
 updateCharacterAnimation(delta);
 updateCape(animationTime, delta);
-
-updateHairFlightColor();
 updateEnergyJets(animationTime);
 
 updateHealthBar();
