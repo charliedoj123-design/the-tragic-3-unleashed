@@ -1,3 +1,8 @@
+
+Charlie Ashton <cashton@wolcottschool.org>
+9:25 PM (0 minutes ago)
+to charliedoj123
+
 import * as THREE from 'three';
 
 // ==========================================
@@ -212,6 +217,8 @@ scene.add(ground);
 // ENVIRONMENT
 // ==========================================
 
+const minimapObjects = [];
+
 function createTree(x, z, scale = 1) {
 const tree = new THREE.Group();
 
@@ -236,6 +243,12 @@ tree.add(leaves);
 tree.position.set(x, 0, z);
 tree.scale.setScalar(scale);
 scene.add(tree);
+
+minimapObjects.push({
+x,
+z,
+type: 'tree'
+});
 }
 
 function createRock(x, z, scale = 1) {
@@ -252,6 +265,12 @@ rock.scale.set(scale, scale * 0.65, scale);
 rock.castShadow = true;
 rock.receiveShadow = true;
 scene.add(rock);
+
+minimapObjects.push({
+x,
+z,
+type: 'rock'
+});
 }
 
 for (let i = 0; i < 110; i++) {
@@ -448,14 +467,12 @@ segment(head, materials.mouth,
 // DETAILED CURLY HAIR
 // ==========================================
 
-// Main hair cap
 ellipsoid(head, materials.hair,
 [0, 0.13, 0.025], [0.225, 0.15, 0.20], 40, true);
 
 ellipsoid(head, materials.hair,
 [0, 0.10, -0.12], [0.205, 0.09, 0.10]);
 
-// Dense top curls
 for (let i = 0; i < 125; i++) {
 const angle = i * 2.399;
 const radius = 0.025 + (i % 9) * 0.020;
@@ -480,7 +497,6 @@ ellipsoid(head, material,
 16);
 }
 
-// Small raised curl details
 for (let i = 0; i < 55; i++) {
 const angle = i * 2.399 + 0.5;
 const radius = 0.04 + (i % 6) * 0.022;
@@ -496,7 +512,6 @@ i % 5 === 0 ? materials.hairHighlight : materials.hairLight,
 10);
 }
 
-// Individual curls along both sides
 for (const side of [-1, 1]) {
 for (let i = 0; i < 11; i++) {
 const y = 0.12 - i * 0.025;
@@ -510,7 +525,6 @@ i % 3 === 0 ? materials.hairLight : materials.hair,
 }
 }
 
-// Hairline curls
 for (let i = 0; i < 9; i++) {
 const x = (i - 4) * 0.039;
 
@@ -521,7 +535,6 @@ i % 2 === 0 ? materials.hairLight : materials.hair,
 16);
 }
 
-// Fine curved hair strands
 for (let i = 0; i < 14; i++) {
 const x = (i - 6.5) * 0.027;
 
@@ -540,16 +553,13 @@ head.add(strand);
 }
 
 // ==========================================
-// NEW: FULL BACK-OF-HEAD HAIR
+// FULL BACK-OF-HEAD HAIR
 // ==========================================
 
-// Rounded hair base covering the back of the skull.
-// Positive Z is the back of the character.
 ellipsoid(head, materials.hair,
 [0, 0.025, 0.115],
 [0.195, 0.205, 0.13], 32, true);
 
-// Back curls distributed over the rear surface
 for (let row = 0; row < 7; row++) {
 const y = 0.17 - row * 0.052;
 
@@ -580,7 +590,6 @@ ellipsoid(head, hairMaterial,
 }
 }
 
-// Extra curls around the lower back and nape
 for (let i = 0; i < 19; i++) {
 const x = (i - 9) * 0.019;
 const y = -0.075 + (i % 3) * 0.018;
@@ -592,7 +601,6 @@ i % 4 === 0 ? materials.hairHighlight : materials.hair,
 14);
 }
 
-// Extra side-back curls to connect the sides to the back
 for (const side of [-1, 1]) {
 for (let i = 0; i < 8; i++) {
 const y = 0.12 - i * 0.033;
@@ -606,6 +614,44 @@ i % 3 === 0 ? materials.hairLight : materials.hair,
 }
 
 // ==========================================
+// SOLID HAIR COLOR DURING FLIGHT
+// ==========================================
+
+const hairMaterials = new Set([
+materials.hair,
+materials.hairLight,
+materials.hairHighlight
+]);
+
+const hairMeshes = [];
+
+head.traverse((object) => {
+if (
+object.isMesh &&
+hairMaterials.has(object.material)
+) {
+hairMeshes.push({
+mesh: object,
+original: object.material
+});
+}
+});
+
+let hairFlightMode = false;
+
+function updateHairFlightColor() {
+if (hairFlightMode === isFlying) return;
+
+hairFlightMode = isFlying;
+
+for (const item of hairMeshes) {
+item.mesh.material = isFlying
+? materials.hair
+: item.original;
+}
+}
+
+// ==========================================
 // MUSCULAR ARMS
 // ==========================================
 
@@ -614,8 +660,8 @@ const arms = {};
 for (const side of [-1, 1]) {
 const arm = new THREE.Group();
 
-// Move arms slightly forward, away from the cape.
-arm.position.set(side * 0.36, 1.37, -0.20);
+// Arms brought closer to their natural position
+arm.position.set(side * 0.36, 1.37, -0.08);
 torso.add(arm);
 
 ellipsoid(arm, materials.hoodie,
@@ -725,6 +771,108 @@ legs[side] = { hip: leg, knee };
 }
 
 // ==========================================
+// BLUE IRON MAN-STYLE FLIGHT ENERGY
+// ==========================================
+
+const energyJets = [];
+
+function createEnergyJet(parent, position) {
+const jet = new THREE.Group();
+jet.position.set(...position);
+parent.add(jet);
+
+const outerMaterial = new THREE.MeshBasicMaterial({
+color: 0x087cff,
+transparent: true,
+opacity: 0.75,
+blending: THREE.AdditiveBlending,
+depthWrite: false
+});
+
+const innerMaterial = new THREE.MeshBasicMaterial({
+color: 0x8eeaff,
+transparent: true,
+opacity: 0.9,
+blending: THREE.AdditiveBlending,
+depthWrite: false
+});
+
+const outer = new THREE.Mesh(
+new THREE.ConeGeometry(0.075, 0.48, 12),
+outerMaterial
+);
+
+outer.rotation.x = Math.PI / 2;
+outer.position.z = 0.25;
+jet.add(outer);
+
+const inner = new THREE.Mesh(
+new THREE.ConeGeometry(0.035, 0.32, 12),
+innerMaterial
+);
+
+inner.rotation.x = Math.PI / 2;
+inner.position.z = 0.20;
+jet.add(inner);
+
+const glow = new THREE.Mesh(
+new THREE.SphereGeometry(0.07, 12, 12),
+innerMaterial
+);
+
+jet.add(glow);
+
+jet.visible = false;
+
+energyJets.push({
+group: jet,
+outer,
+inner,
+offset: Math.random() * 10
+});
+}
+
+// Hand jets
+for (const side of [-1, 1]) {
+createEnergyJet(
+arms[side].elbow,
+[0, -0.46, 0.045]
+);
+}
+
+// Foot jets
+for (const side of [-1, 1]) {
+createEnergyJet(
+legs[side].knee,
+[0, -0.43, 0.10]
+);
+}
+
+function updateEnergyJets(time) {
+for (const jet of energyJets) {
+jet.group.visible = isFlying;
+
+if (!isFlying) continue;
+
+const pulse = 1 + Math.sin(
+time * 18 + jet.offset
+) * 0.13;
+
+jet.group.scale.set(
+pulse,
+pulse,
+0.85 + pulse * 0.2
+);
+
+jet.outer.material.opacity =
+0.58 + Math.sin(time * 15 + jet.offset) * 0.15;
+
+jet.inner.material.opacity =
+0.75 + Math.sin(time * 20 + jet.offset) * 0.2;
+}
+}
+
+// ==========================================
 // LONGER CAPE WITH CURVED EDGES
 // ==========================================
 
@@ -746,25 +894,20 @@ const t = y / capeLengthSegments;
 for (let x = 0; x <= capeWidthSegments; x++) {
 const u = (x / capeWidthSegments) * 2 - 1;
 
-// Wider, more flowing lower cape
 const width =
 0.34 +
 t * 0.62 +
 Math.sin(t * Math.PI) * 0.14;
 
-// Wrap around the shoulders
 const shoulderWrap =
 Math.pow(Math.abs(u), 2) * 0.13;
 
-// Slightly curved lower hem
 const lowerCurve =
 Math.pow(Math.abs(u), 2) * 0.10 * t;
 
-// Rounded raised outer edges
 const curvedEdge =
 Math.pow(Math.abs(u), 2.5) * t * 0.19;
 
-// Longer cape: now extends farther down the back
 const capeDrop = 1.95;
 
 capeVertices.push(
@@ -798,7 +941,6 @@ cape.castShadow = true;
 cape.receiveShadow = true;
 capeGroup.add(cape);
 
-// Cape collar
 const collarCurve = new THREE.CatmullRomCurve3([
 new THREE.Vector3(-0.39, 0, 0.10),
 new THREE.Vector3(-0.22, 0.015, 0.12),
@@ -814,7 +956,6 @@ materials.capeLight
 
 capeGroup.add(capeCollar);
 
-// Save the curved starting shape
 const capeBasePositions = new Float32Array(capeVertices);
 
 function updateCape(time, delta) {
@@ -852,7 +993,6 @@ capeBasePositions[baseIndex] +
 u * t * 0.035 * Math.sin(time * 3)
 );
 
-// Keep the curved lower edge
 positions.setY(
 index,
 capeBasePositions[baseIndex + 1]
@@ -913,7 +1053,9 @@ const cameraHeight = 2.1;
 let pointerLocked = false;
 
 renderer.domElement.addEventListener('click', function () {
+if (!menuOpen) {
 renderer.domElement.requestPointerLock();
+}
 });
 
 document.addEventListener('pointerlockchange', function () {
@@ -922,7 +1064,7 @@ document.pointerLockElement === renderer.domElement;
 });
 
 document.addEventListener('mousemove', function (event) {
-if (!pointerLocked) return;
+if (!pointerLocked || menuOpen) return;
 
 cameraYaw -= event.movementX * 0.0025;
 cameraPitch -= event.movementY * 0.002;
@@ -937,6 +1079,8 @@ cameraPitch, -0.35, 0.65
 // ==========================================
 
 document.addEventListener('keydown', function (event) {
+if (menuOpen) return;
+
 keys[event.code] = true;
 
 if (event.code === 'Space' && !event.repeat) {
@@ -1100,10 +1244,8 @@ let armTarget = isFlying
 ? armSwing
 : armSwing * wave * side;
 
-// Keep the arms from swinging backward through the cape.
-// A small forward-facing angle keeps the hands clear.
 if (!isFlying) {
-armTarget = Math.max(armTarget, 0.16);
+armTarget = Math.max(armTarget, 0.02);
 }
 
 arm.shoulder.rotation.x = THREE.MathUtils.damp(
@@ -1124,10 +1266,9 @@ const elbowTarget = isFlying
 ? -0.12
 : (isMoving ? -0.25 : -0.05);
 
-// Keep the forearms angled forward too.
 arm.elbow.rotation.x = THREE.MathUtils.damp(
 arm.elbow.rotation.x,
-Math.max(elbowTarget, 0.08),
+Math.max(elbowTarget, 0.02),
 7,
 delta
 );
@@ -1192,6 +1333,280 @@ head.rotation.z, 0, 8, delta
 }
 
 // ==========================================
+// HEALTH BAR, MINIMAP AND MAIN MENU
+// ==========================================
+
+let health = 100;
+let menuOpen = false;
+
+const hud = document.createElement('div');
+
+hud.style.cssText = `
+position:fixed;
+inset:0;
+pointer-events:none;
+z-index:10;
+font-family:Arial,sans-serif;
+`;
+
+document.body.appendChild(hud);
+
+// HEALTH BAR
+const healthContainer = document.createElement('div');
+
+healthContainer.style.cssText = `
+position:absolute;
+bottom:28px;
+left:25px;
+width:210px;
+color:white;
+font-weight:bold;
+text-shadow:2px 2px 3px black;
+`;
+
+healthContainer.innerHTML = `
+<div style="margin-bottom:7px;font-size:14px;">
+HEALTH <span id="healthNumber">100</span>
+</div>
+
+<div style="
+width:100%;
+height:15px;
+background:#252525;
+border:2px solid white;
+border-radius:8px;
+overflow:hidden;
+">
+<div id="healthFill" style="
+width:100%;
+height:100%;
+background:#36dc65;
+transition:width 0.2s;
+"></div>
+</div>
+`;
+
+hud.appendChild(healthContainer);
+
+function updateHealthBar() {
+health = THREE.MathUtils.clamp(health, 0, 100);
+
+const fill = document.getElementById('healthFill');
+const number = document.getElementById('healthNumber');
+
+if (!fill || !number) return;
+
+fill.style.width = health + '%';
+number.textContent = Math.round(health);
+
+fill.style.background =
+health > 50 ? '#36dc65' :
+health > 25 ? '#ffc12e' : '#ed3434';
+}
+
+// Future damage system
+function damagePlayer(amount) {
+health -= amount;
+updateHealthBar();
+}
+
+// Future healing system
+function healPlayer(amount) {
+health += amount;
+updateHealthBar();
+}
+
+// MINIMAP
+const minimap = document.createElement('canvas');
+
+minimap.width = 180;
+minimap.height = 180;
+
+minimap.style.cssText = `
+position:absolute;
+bottom:22px;
+right:22px;
+width:150px;
+height:150px;
+border:3px solid white;
+border-radius:50%;
+background:rgba(12,25,30,0.75);
+box-shadow:0 0 12px black;
+`;
+
+hud.appendChild(minimap);
+
+const mapContext = minimap.getContext('2d');
+
+function drawMinimap() {
+const ctx = mapContext;
+const center = 90;
+const range = 55;
+
+ctx.clearRect(0, 0, 180, 180);
+
+ctx.save();
+
+ctx.beginPath();
+ctx.arc(center, center, 86, 0, Math.PI * 2);
+ctx.clip();
+
+ctx.fillStyle = '#233c32';
+ctx.fillRect(0, 0, 180, 180);
+
+// Grid
+ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+ctx.lineWidth = 1;
+
+for (let i = 0; i <= 180; i += 30) {
+ctx.beginPath();
+ctx.moveTo(i, 0);
+ctx.lineTo(i, 180);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(0, i);
+ctx.lineTo(180, i);
+ctx.stroke();
+}
+
+// Nearby environment markers
+for (const object of minimapObjects) {
+const dx = object.x - player.position.x;
+const dz = object.z - player.position.z;
+
+const mapX = center + dx * (center / range);
+const mapY = center + dz * (center / range);
+
+if (
+mapX < 0 || mapX > 180 ||
+mapY < 0 || mapY > 180
+) continue;
+
+ctx.fillStyle =
+object.type === 'tree' ? '#70a66c' : '#999999';
+
+ctx.beginPath();
+ctx.arc(mapX, mapY, 2.5, 0, Math.PI * 2);
+ctx.fill();
+}
+
+// Player arrow
+ctx.save();
+ctx.translate(center, center);
+ctx.rotate(-player.rotation.y);
+
+ctx.fillStyle = '#ffffff';
+ctx.strokeStyle = '#111111';
+ctx.lineWidth = 2;
+
+ctx.beginPath();
+ctx.moveTo(0, -15);
+ctx.lineTo(10, 11);
+ctx.lineTo(0, 6);
+ctx.lineTo(-10, 11);
+ctx.closePath();
+
+ctx.fill();
+ctx.stroke();
+
+ctx.restore();
+ctx.restore();
+}
+
+// MENU BUTTON
+const menuButton = document.createElement('button');
+
+menuButton.textContent = 'MENU';
+
+menuButton.style.cssText = `
+position:fixed;
+top:20px;
+right:20px;
+padding:11px 20px;
+background:#151515;
+color:white;
+border:2px solid white;
+border-radius:6px;
+font-size:14px;
+font-weight:bold;
+cursor:pointer;
+pointer-events:auto;
+z-index:20;
+`;
+
+document.body.appendChild(menuButton);
+
+// MAIN MENU OVERLAY
+const menuOverlay = document.createElement('div');
+
+menuOverlay.style.cssText = `
+position:fixed;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+background:rgba(5,10,18,0.92);
+color:white;
+z-index:30;
+font-family:Arial,sans-serif;
+`;
+
+menuOverlay.innerHTML = `
+<h1 style="
+font-size:48px;
+letter-spacing:5px;
+text-shadow:4px 4px #b51224;
+margin-bottom:8px;
+">THE TRAGIC 3</h1>
+
+<h2 style="
+color:#e6ad20;
+margin-bottom:35px;
+">CHUCKLE NUTS</h2>
+
+<button id="resumeButton" style="
+padding:15px 55px;
+font-size:19px;
+font-weight:bold;
+color:white;
+background:#b51224;
+border:2px solid white;
+border-radius:5px;
+cursor:pointer;
+">PLAY / RESUME</button>
+`;
+
+document.body.appendChild(menuOverlay);
+
+function openMenu() {
+menuOpen = true;
+
+for (const key in keys) {
+keys[key] = false;
+}
+
+if (document.pointerLockElement) {
+document.exitPointerLock();
+}
+
+menuOverlay.style.display = 'flex';
+}
+
+function closeMenu() {
+menuOpen = false;
+menuOverlay.style.display = 'none';
+}
+
+menuButton.addEventListener('click', openMenu);
+
+document.getElementById('resumeButton').addEventListener(
+'click',
+closeMenu
+);
+
+// ==========================================
 // GAME LOOP
 // ==========================================
 
@@ -1205,6 +1620,12 @@ function update() {
 requestAnimationFrame(update);
 
 const delta = Math.min(clock.getDelta(), 0.05);
+
+// Pause game while menu is open
+if (menuOpen) {
+renderer.render(scene, camera);
+return;
+}
 
 let moveForward = 0;
 let moveSideways = 0;
@@ -1331,8 +1752,16 @@ isGrounded = true;
 }
 }
 
+// UPDATE CHARACTER AND EFFECTS
 updateCharacterAnimation(delta);
 updateCape(animationTime, delta);
+
+updateHairFlightColor();
+updateEnergyJets(animationTime);
+
+updateHealthBar();
+drawMinimap();
+
 updateCamera();
 
 renderer.render(scene, camera);
