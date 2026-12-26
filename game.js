@@ -1,8 +1,3 @@
-
-Charlie Ashton <cashton@wolcottschool.org>
-9:25 PM (0 minutes ago)
-to charliedoj123
-
 import * as THREE from 'three';
 
 // ==========================================
