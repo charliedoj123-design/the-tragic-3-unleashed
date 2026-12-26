@@ -1063,7 +1063,7 @@ loader.load(
 
 
         // Correct the model's original forward direction
-        characterModel.rotation.y = MODEL_FORWARD_OFFSET;
+        characterModel.rotation.y = 0;
 
 
         // Shadows
