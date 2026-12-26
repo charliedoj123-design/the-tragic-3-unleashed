@@ -87,7 +87,6 @@ scene.add(rimLight);
 // ==========================================
 
 const materials = {
-// Yellow zip-up hoodie
 hoodie: toonMaterial(0xe6ad20),
 hoodieDark: toonMaterial(0x96600d),
 hoodieLight: toonMaterial(0xffd95a),
@@ -287,30 +286,26 @@ visual.add(torso);
 // MUSCULAR YELLOW ZIP-UP HOODIE
 // ==========================================
 
-// Main chest
 ellipsoid(torso, materials.hoodie,
 [0, 1.13, 0], [0.35, 0.45, 0.205], 32, true);
 
-// Broad shoulders
 ellipsoid(torso, materials.hoodie,
 [0, 1.38, 0], [0.38, 0.17, 0.205], 32, true);
 
-// Chest highlights
 ellipsoid(torso, materials.hoodieLight,
 [-0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
 ellipsoid(torso, materials.hoodieLight,
 [0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
-// Darker lower hoodie folds
 ellipsoid(torso, materials.hoodieDark,
 [0, 1.04, -0.16], [0.23, 0.12, 0.055]);
 
-// Black shirt underneath
+// Black shirt
 ellipsoid(torso, materials.shirt,
 [0, 1.15, -0.19], [0.19, 0.29, 0.035]);
 
-// Hood behind the neck
+// Hood
 ellipsoid(torso, materials.hoodieDark,
 [0, 1.49, 0.115], [0.27, 0.23, 0.12], 32, true);
 
@@ -331,7 +326,6 @@ segment(torso, materials.zipper,
 ellipsoid(torso, materials.zipper,
 [0, 1.42, -0.22], [0.018, 0.03, 0.01], 12);
 
-// Zipper pull
 segment(torso, materials.zipper,
 [0, 1.42, -0.235], [0, 1.37, -0.235], 0.006);
 
@@ -349,7 +343,6 @@ segment(torso, materials.hoodieLight,
 [side * 0.10, 1.52, -0.10],
 [side * 0.25, 1.47, -0.08], 0.009);
 
-// Small fabric folds
 segment(torso, materials.hoodieDark,
 [side * 0.19, 0.99, -0.18],
 [side * 0.12, 0.96, -0.19], 0.006);
@@ -392,19 +385,21 @@ segment(torso, materials.spider,
 // ==========================================
 
 const head = new THREE.Group();
-head.position.set(0, 1.61, 0);
+
+// Raise the head so more neck is visible
+head.position.set(0, 1.78, 0);
 torso.add(head);
 
-// Longer neck, extending naturally into the hoodie
-capsule(head, materials.skin, 0.105, 0.30,
-[0, -0.27, 0], [0, 0, 0], true);
+// Longer neck
+capsule(head, materials.skin, 0.105, 0.46,
+[0, -0.30, 0], [0, 0, 0], true);
 
-// Neck front shading
+// Neck highlights and shadows
 ellipsoid(head, materials.skinLight,
-[0, -0.28, -0.085], [0.075, 0.18, 0.045]);
+[0, -0.27, -0.085], [0.075, 0.19, 0.045]);
 
 ellipsoid(head, materials.skinDark,
-[0, -0.30, 0.055], [0.085, 0.17, 0.045]);
+[0, -0.31, 0.055], [0.085, 0.17, 0.045]);
 
 // Head shape
 ellipsoid(head, materials.skin,
@@ -454,10 +449,9 @@ segment(head, materials.mouth,
 [0.047, -0.135, -0.173], 0.008);
 
 // ==========================================
-// MORE DETAILED CURLY HAIR
+// DETAILED CURLY HAIR
 // ==========================================
 
-// Main hair volume
 ellipsoid(head, materials.hair,
 [0, 0.13, 0.025], [0.225, 0.15, 0.20], 40, true);
 
@@ -666,13 +660,12 @@ legs[side] = { hip: leg, knee };
 }
 
 // ==========================================
-// CURVED CAPE
+// CURVED CAPE WITH ROUNDED EDGES
 // ==========================================
 
 const capeGroup = new THREE.Group();
 torso.add(capeGroup);
 
-// Cape collar sits close to the upper back
 capeGroup.position.set(0, 1.48, 0.12);
 
 const capeWidthSegments = 32;
@@ -688,16 +681,26 @@ const t = y / capeLengthSegments;
 for (let x = 0; x <= capeWidthSegments; x++) {
 const u = (x / capeWidthSegments) * 2 - 1;
 
-// Rounded shoulder width and flowing lower shape
-const width = 0.39 + t * 0.48;
+// Cape widens toward the bottom
+const width =
+0.34 +
+t * 0.52 +
+Math.sin(t * Math.PI) * 0.12;
 
-// Curved top and rounded sides
-const shoulderWrap = Math.pow(Math.abs(u), 2.2) * 0.13;
+// Rounded shoulder wrap
+const shoulderWrap =
+Math.pow(Math.abs(u), 2) * 0.13;
+
 const lowerCurve = t * 0.11;
+
+// Lift the outer bottom corners.
+// This creates a curved, flowing cape edge.
+const curvedEdge =
+Math.pow(Math.abs(u), 2.5) * t * 0.16;
 
 capeVertices.push(
 u * width,
--t * 1.55,
+-t * 1.55 + curvedEdge,
 0.16 - shoulderWrap + lowerCurve
 );
 }
@@ -726,7 +729,7 @@ cape.castShadow = true;
 cape.receiveShadow = true;
 capeGroup.add(cape);
 
-// Cape highlight along the upper collar
+// Cape collar
 const collarCurve = new THREE.CatmullRomCurve3([
 new THREE.Vector3(-0.39, 0, 0.10),
 new THREE.Vector3(-0.22, 0.015, 0.12),
@@ -742,7 +745,7 @@ materials.capeLight
 
 capeGroup.add(capeCollar);
 
-// Store original cape shape
+// Save the curved starting shape
 const capeBasePositions = new Float32Array(capeVertices);
 
 function updateCape(time, delta) {
@@ -757,7 +760,6 @@ const index = y * (capeWidthSegments + 1) + x;
 const u = (x / capeWidthSegments) * 2 - 1;
 const baseIndex = index * 3;
 
-// Smooth rippling movement
 const wave =
 Math.sin(time * 5 - t * 7 + u * 2) *
 0.12 * t * intensity;
@@ -766,8 +768,6 @@ const flutter =
 Math.sin(time * 8 + u * 5 + t * 4) *
 0.04 * t * intensity;
 
-// Curve the cape around the shoulders.
-// Keep the top close to the character.
 const outwardCurve =
 Math.pow(Math.abs(u), 2.2) * 0.13 +
 t * 0.11;
@@ -783,6 +783,7 @@ capeBasePositions[baseIndex] +
 u * t * 0.035 * Math.sin(time * 3)
 );
 
+// Preserve the raised, curved cape edges
 positions.setY(
 index,
 capeBasePositions[baseIndex + 1]
