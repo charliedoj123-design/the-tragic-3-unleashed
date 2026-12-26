@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // ==========================================
 // THE TRAGIC 3 - CHUCKLE NUTS
-// SUPERMAN FLIGHT + DYNAMIC CAPE EDITION
+// SUPERHERO EDITION
 // ==========================================
 
 // SCENE
@@ -12,7 +12,10 @@ scene.fog = new THREE.Fog(0x8299a3, 35, 150);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
-70, window.innerWidth / window.innerHeight, 0.1, 500
+70,
+window.innerWidth / window.innerHeight,
+0.1,
+500
 );
 
 // RENDERER
@@ -49,6 +52,14 @@ toonGradient.magFilter = THREE.NearestFilter;
 toonGradient.generateMipmaps = false;
 toonGradient.needsUpdate = true;
 
+function toonMaterial(color, extra = {}) {
+return new THREE.MeshToonMaterial({
+color,
+gradientMap: toonGradient,
+...extra
+});
+}
+
 // ==========================================
 // LIGHTING
 // ==========================================
@@ -66,7 +77,7 @@ sunlight.shadow.camera.bottom = -60;
 sunlight.shadow.bias = -0.0002;
 scene.add(sunlight);
 
-const fillLight = new THREE.DirectionalLight(0x9abaff, 1.0);
+const fillLight = new THREE.DirectionalLight(0x9abaff, 1);
 fillLight.position.set(15, 10, -20);
 scene.add(fillLight);
 
@@ -77,14 +88,6 @@ scene.add(rimLight);
 // ==========================================
 // MATERIALS
 // ==========================================
-
-function toonMaterial(color, extra = {}) {
-return new THREE.MeshToonMaterial({
-color,
-gradientMap: toonGradient,
-...extra
-});
-}
 
 const materials = {
 hoodie: toonMaterial(0x858b95),
@@ -107,11 +110,12 @@ eyebrow: toonMaterial(0x241812),
 mouth: toonMaterial(0x572e27),
 spider: toonMaterial(0xb6bbc3),
 zipper: toonMaterial(0xc6cbd1),
-sole: toonMaterial(0xd9d9d9)
+sole: toonMaterial(0xd9d9d9),
+cape: toonMaterial(0xb51224)
 };
 
 // ==========================================
-// SHARP COMIC OUTLINES
+// COMIC OUTLINES
 // ==========================================
 
 const outlineMaterial = new THREE.MeshBasicMaterial({
@@ -120,9 +124,7 @@ side: THREE.BackSide,
 depthWrite: false
 });
 
-function makeMesh(
-geometry, material, parent, x, y, z, outlined = false
-) {
+function makeMesh(geometry, material, parent, x, y, z, outlined = false) {
 const mesh = new THREE.Mesh(geometry, material);
 
 mesh.position.set(x, y, z);
@@ -131,16 +133,9 @@ mesh.receiveShadow = true;
 parent.add(mesh);
 
 if (outlined) {
-const outline = new THREE.Mesh(
-geometry,
-outlineMaterial
-);
-
+const outline = new THREE.Mesh(geometry, outlineMaterial);
 outline.scale.setScalar(1.024);
-outline.castShadow = false;
-outline.receiveShadow = false;
 outline.renderOrder = 1;
-
 mesh.renderOrder = 2;
 mesh.add(outline);
 }
@@ -148,10 +143,7 @@ mesh.add(outline);
 return mesh;
 }
 
-function ellipsoid(
-parent, material, position, scale,
-segments = 32, outlined = false
-) {
+function ellipsoid(parent, material, position, scale, segments = 32, outlined = false) {
 const mesh = makeMesh(
 new THREE.SphereGeometry(1, segments, 24),
 material,
@@ -164,10 +156,7 @@ mesh.scale.set(scale[0], scale[1], scale[2]);
 return mesh;
 }
 
-function capsule(
-parent, material, radius, length, position,
-rotation = [0, 0, 0], outlined = false
-) {
+function capsule(parent, material, radius, length, position, rotation = [0, 0, 0], outlined = false) {
 const mesh = makeMesh(
 new THREE.CapsuleGeometry(radius, length, 8, 20),
 material,
@@ -180,17 +169,13 @@ mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
 return mesh;
 }
 
-function segment(
-parent, material, start, end, radius, outlined = false
-) {
+function segment(parent, material, start, end, radius, outlined = false) {
 const a = new THREE.Vector3(...start);
 const b = new THREE.Vector3(...end);
 const direction = new THREE.Vector3().subVectors(b, a);
 
 const mesh = makeMesh(
-new THREE.CylinderGeometry(
-radius, radius, direction.length(), 12
-),
+new THREE.CylinderGeometry(radius, radius, direction.length(), 12),
 material,
 parent,
 ...a.clone().add(b).multiplyScalar(0.5).toArray(),
@@ -283,7 +268,7 @@ createRock(x, z, 0.4 + Math.random() * 1.3);
 }
 
 // ==========================================
-// CHUCKLE NUTS MODEL
+// PLAYER
 // ==========================================
 
 const player = new THREE.Group();
@@ -292,399 +277,275 @@ scene.add(player);
 const visual = new THREE.Group();
 player.add(visual);
 
-// ==========================================
-// TORSO AND HOODIE
-// ==========================================
-
 const torso = new THREE.Group();
 visual.add(torso);
 
-ellipsoid(
-torso, materials.hoodie,
-[0, 1.13, 0],
-[0.305, 0.46, 0.19],
-32, true
-);
+// ==========================================
+// MUSCULAR HOODIE BODY
+// ==========================================
 
-ellipsoid(
-torso, materials.hoodie,
-[0, 1.36, 0],
-[0.315, 0.16, 0.185],
-32, true
-);
+// Wider chest and shoulders
+ellipsoid(torso, materials.hoodie,
+[0, 1.13, 0], [0.35, 0.45, 0.205], 32, true);
 
-ellipsoid(
-torso, materials.shirt,
-[0, 1.15, -0.176],
-[0.19, 0.29, 0.035]
-);
+ellipsoid(torso, materials.hoodie,
+[0, 1.38, 0], [0.38, 0.17, 0.205], 32, true);
 
-ellipsoid(
-torso, materials.hoodieDark,
-[0, 1.49, 0.115],
-[0.25, 0.23, 0.115],
-32, true
-);
+// Chest shaping beneath the hoodie
+ellipsoid(torso, materials.hoodieLight,
+[-0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
-ellipsoid(
-torso, materials.hoodieLight,
-[-0.155, 1.14, -0.145],
-[0.125, 0.345, 0.055]
-);
+ellipsoid(torso, materials.hoodieLight,
+[0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
-ellipsoid(
-torso, materials.hoodie,
-[0.155, 1.14, -0.145],
-[0.125, 0.345, 0.055]
-);
+ellipsoid(torso, materials.hoodieDark,
+[0, 1.04, -0.16], [0.23, 0.12, 0.055]);
 
-segment(
-torso, materials.zipper,
-[0, 1.43, -0.207],
-[0, 0.85, -0.18],
-0.008
-);
+// Shirt
+ellipsoid(torso, materials.shirt,
+[0, 1.15, -0.19], [0.19, 0.29, 0.035]);
 
-ellipsoid(
-torso, materials.zipper,
-[0, 1.42, -0.215],
-[0.016, 0.03, 0.01],
-12
-);
+// Hood
+ellipsoid(torso, materials.hoodieDark,
+[0, 1.49, 0.115], [0.27, 0.23, 0.12], 32, true);
 
+// Hoodie panels
+ellipsoid(torso, materials.hoodieLight,
+[-0.16, 1.14, -0.145], [0.14, 0.34, 0.055]);
+
+ellipsoid(torso, materials.hoodie,
+[0.16, 1.14, -0.145], [0.14, 0.34, 0.055]);
+
+// Zipper
+segment(torso, materials.zipper,
+[0, 1.43, -0.215], [0, 0.85, -0.18], 0.008);
+
+ellipsoid(torso, materials.zipper,
+[0, 1.42, -0.22], [0.016, 0.03, 0.01], 12);
+
+// Hoodie seams
 for (const side of [-1, 1]) {
-segment(
-torso, materials.hoodieDark,
+segment(torso, materials.hoodieDark,
 [side * 0.065, 1.42, -0.195],
-[side * 0.085, 1.20, -0.205],
-0.008
-);
+[side * 0.085, 1.20, -0.205], 0.008);
+
+segment(torso, materials.hoodieDark,
+[side * 0.28, 1.32, -0.10],
+[side * 0.28, 0.98, -0.12], 0.005);
+
+segment(torso, materials.hoodieLight,
+[side * 0.10, 1.52, -0.10],
+[side * 0.25, 1.47, -0.08], 0.009);
 }
 
-ellipsoid(
-torso, materials.hoodieDark,
-[0, 0.94, -0.178],
-[0.18, 0.075, 0.025]
-);
-
-segment(
-torso, materials.hoodieLight,
-[-0.14, 1.01, -0.20],
-[0.14, 1.01, -0.20],
-0.005
-);
-
-for (const side of [-1, 1]) {
-segment(
-torso, materials.hoodieDark,
-[side * 0.255, 1.32, -0.105],
-[side * 0.265, 0.98, -0.12],
-0.004
-);
-
-segment(
-torso, materials.hoodieLight,
-[side * 0.08, 1.52, -0.10],
-[side * 0.23, 1.47, -0.08],
-0.009
-);
-}
+ellipsoid(torso, materials.hoodieDark,
+[0, 0.94, -0.18], [0.18, 0.075, 0.025]);
 
 // ==========================================
 // SPIDER GRAPHIC
 // ==========================================
 
-ellipsoid(
-torso, materials.spider,
-[0, 1.15, -0.215],
-[0.03, 0.05, 0.009],
-16
-);
+ellipsoid(torso, materials.spider,
+[0, 1.15, -0.225], [0.03, 0.05, 0.009], 16);
 
-ellipsoid(
-torso, materials.spider,
-[0, 1.21, -0.213],
-[0.02, 0.022, 0.009],
-16
-);
+ellipsoid(torso, materials.spider,
+[0, 1.21, -0.223], [0.02, 0.022, 0.009], 16);
 
 for (const side of [-1, 1]) {
 for (let i = 0; i < 4; i++) {
 const y = 1.20 - i * 0.035;
 const spread = 0.07 + (i % 2) * 0.025;
 
-segment(
-torso, materials.spider,
-[side * 0.015, y, -0.218],
-[side * spread, y + 0.025, -0.218],
-0.005
-);
+segment(torso, materials.spider,
+[side * 0.015, y, -0.228],
+[side * spread, y + 0.025, -0.228], 0.005);
 
-segment(
-torso, materials.spider,
-[side * spread, y + 0.025, -0.218],
-[side * (spread + 0.025), y - 0.015, -0.218],
-0.005
-);
+segment(torso, materials.spider,
+[side * spread, y + 0.025, -0.228],
+[side * (spread + 0.025), y - 0.015, -0.228], 0.005);
 }
 }
 
 // ==========================================
-// HEAD AND FACE
+// HEAD
 // ==========================================
 
 const head = new THREE.Group();
 head.position.set(0, 1.61, 0);
 torso.add(head);
 
-capsule(
-head, materials.skin,
-0.105, 0.15,
-[0, -0.22, 0],
-[0, 0, 0],
-true
-);
+capsule(head, materials.skin, 0.105, 0.15,
+[0, -0.22, 0], [0, 0, 0], true);
 
-ellipsoid(
-head, materials.skin,
-[0, 0, 0],
-[0.205, 0.255, 0.19],
-32, true
-);
+ellipsoid(head, materials.skin,
+[0, 0, 0], [0.205, 0.255, 0.19], 32, true);
 
-ellipsoid(
-head, materials.skin,
-[0, -0.115, -0.015],
-[0.17, 0.12, 0.17],
-24, true
-);
+ellipsoid(head, materials.skin,
+[0, -0.115, -0.015], [0.17, 0.12, 0.17]);
 
 for (const side of [-1, 1]) {
-ellipsoid(
-head, materials.skinLight,
+ellipsoid(head, materials.skinLight,
 [side * 0.12, -0.045, -0.13],
-[0.07, 0.065, 0.045],
-20
-);
-}
+[0.07, 0.065, 0.045]);
 
-for (const side of [-1, 1]) {
-ellipsoid(
-head, materials.skin,
+ellipsoid(head, materials.skin,
 [side * 0.203, 0.005, 0],
-[0.055, 0.085, 0.065],
-20
-);
+[0.055, 0.085, 0.065]);
 
-ellipsoid(
-head, materials.skinDark,
+ellipsoid(head, materials.skinDark,
 [side * 0.224, 0.005, -0.008],
-[0.018, 0.045, 0.025],
-16
-);
-}
+[0.018, 0.045, 0.025]);
 
-for (const side of [-1, 1]) {
-ellipsoid(
-head, materials.white,
+ellipsoid(head, materials.white,
 [side * 0.078, 0.035, -0.171],
-[0.047, 0.032, 0.023],
-20
-);
+[0.047, 0.032, 0.023]);
 
-ellipsoid(
-head, materials.eye,
+ellipsoid(head, materials.eye,
 [side * 0.078, 0.033, -0.193],
-[0.018, 0.025, 0.012],
-16
-);
+[0.018, 0.025, 0.012]);
 
-ellipsoid(
-head, materials.white,
+ellipsoid(head, materials.white,
 [side * 0.071, 0.045, -0.205],
-[0.007, 0.009, 0.005],
-10
-);
+[0.007, 0.009, 0.005], 10);
 
-segment(
-head, materials.eyebrow,
+segment(head, materials.eyebrow,
 [side * 0.13, 0.095, -0.17],
-[side * 0.045, 0.105, -0.18],
-0.012
-);
+[side * 0.045, 0.105, -0.18], 0.012);
 }
 
-ellipsoid(
-head, materials.skinLight,
-[0, -0.005, -0.18],
-[0.035, 0.065, 0.045],
-20
-);
+ellipsoid(head, materials.skinLight,
+[0, -0.005, -0.18], [0.035, 0.065, 0.045]);
 
-ellipsoid(
-head, materials.skin,
-[0, -0.052, -0.205],
-[0.04, 0.025, 0.035],
-20
-);
+ellipsoid(head, materials.skin,
+[0, -0.052, -0.205], [0.04, 0.025, 0.035]);
 
-segment(
-head, materials.mouth,
+segment(head, materials.mouth,
 [-0.047, -0.135, -0.173],
-[0.047, -0.135, -0.173],
-0.008
-);
-
-ellipsoid(
-head, materials.skinLight,
-[0, -0.151, -0.174],
-[0.032, 0.009, 0.008],
-16
-);
+[0.047, -0.135, -0.173], 0.008);
 
 // ==========================================
-// CURLY HAIR
+// DETAILED CURLY HAIR
 // ==========================================
 
-ellipsoid(
-head, materials.hair,
-[0, 0.13, 0.025],
-[0.225, 0.15, 0.20],
-32, true
-);
+ellipsoid(head, materials.hair,
+[0, 0.13, 0.025], [0.225, 0.15, 0.20], 32, true);
 
-ellipsoid(
-head, materials.hair,
-[0, 0.10, -0.12],
-[0.205, 0.09, 0.10]
-);
+ellipsoid(head, materials.hair,
+[0, 0.10, -0.12], [0.205, 0.09, 0.10]);
 
-for (let i = 0; i < 48; i++) {
+// Dense curls across the top
+for (let i = 0; i < 85; i++) {
 const angle = i * 2.399;
-const radius = 0.055 + (i % 5) * 0.027;
+const radius = 0.035 + (i % 7) * 0.023;
 
 const x = Math.cos(angle) * radius;
-const z = Math.sin(angle) * radius * 0.75;
-const y = 0.16 + (i % 4) * 0.025;
+const z = Math.sin(angle) * radius * 0.78;
+const y = 0.15 + (i % 5) * 0.018;
 
-const curlSize = 0.035 + (i % 3) * 0.008;
+const curlSize = 0.025 + (i % 4) * 0.009;
 
-const material =
-i % 7 === 0
-? materials.hairHighlight
-: (i % 3 === 0
-? materials.hairLight
-: materials.hair);
+let material = materials.hair;
 
-ellipsoid(
-head, material,
+if (i % 9 === 0) {
+material = materials.hairHighlight;
+} else if (i % 3 === 0) {
+material = materials.hairLight;
+}
+
+ellipsoid(head, material,
 [x, y, z],
-[curlSize, curlSize * 0.9, curlSize],
-14
-);
+[curlSize, curlSize * 0.88, curlSize * 0.95],
+14);
 }
 
+// Individual curls along both sides
 for (const side of [-1, 1]) {
-for (let i = 0; i < 5; i++) {
-ellipsoid(
-head,
-i % 2 === 0 ? materials.hair : materials.hairLight,
-[
-side * (0.18 + (i % 2) * 0.015),
-0.10 - i * 0.035,
--0.015 + i * 0.035
-],
-[0.045, 0.05, 0.05],
-14
-);
+for (let i = 0; i < 9; i++) {
+const y = 0.12 - i * 0.027;
+const z = -0.025 + (i % 3) * 0.045;
+
+ellipsoid(head,
+i % 3 === 0 ? materials.hairLight : materials.hair,
+[side * (0.17 + (i % 2) * 0.025), y, z],
+[0.045, 0.042, 0.045],
+14);
 }
+}
+
+// Hairline curls
+for (let i = 0; i < 7; i++) {
+const x = (i - 3) * 0.047;
+
+ellipsoid(head,
+i % 2 === 0 ? materials.hairLight : materials.hair,
+[x, 0.075, -0.155],
+[0.035, 0.045, 0.035],
+14);
 }
 
 // ==========================================
-// ARMS AND HANDS
+// MUSCULAR ARMS
 // ==========================================
 
 const arms = {};
 
 for (const side of [-1, 1]) {
 const arm = new THREE.Group();
-
-arm.position.set(side * 0.325, 1.37, 0);
+arm.position.set(side * 0.36, 1.37, 0);
 torso.add(arm);
 
-ellipsoid(
-arm, materials.hoodie,
-[0, -0.045, 0],
-[0.125, 0.135, 0.13],
-24, true
-);
+// Larger shoulder muscle
+ellipsoid(arm, materials.hoodie,
+[0, -0.035, 0],
+[0.145, 0.15, 0.14], 24, true);
 
-capsule(
-arm, materials.hoodie,
-0.095, 0.28,
-[0, -0.20, 0],
-[0, 0, 0],
-true
-);
+ellipsoid(arm, materials.hoodieLight,
+[side * 0.025, -0.08, -0.045],
+[0.105, 0.12, 0.105]);
 
+// Upper arm
+capsule(arm, materials.hoodie,
+0.112, 0.29, [0, -0.21, 0],
+[0, 0, 0], true);
+
+// Elbow pivot
 const elbow = new THREE.Group();
 elbow.position.set(0, -0.39, 0);
 arm.add(elbow);
 
-ellipsoid(
-elbow, materials.hoodie,
-[0, 0, 0],
-[0.10, 0.105, 0.105]
-);
+ellipsoid(elbow, materials.hoodie,
+[0, 0, 0], [0.115, 0.12, 0.11]);
 
-capsule(
-elbow, materials.hoodie,
-0.085, 0.26,
-[0, -0.16, 0],
-[0, 0, 0],
-true
-);
+// Forearm
+capsule(elbow, materials.hoodie,
+0.098, 0.28, [0, -0.16, 0],
+[0, 0, 0], true);
 
-capsule(
-elbow, materials.hoodieDark,
-0.088, 0.035,
-[0, -0.33, 0]
-);
+ellipsoid(elbow, materials.hoodieLight,
+[side * 0.025, -0.18, -0.055],
+[0.07, 0.15, 0.07]);
 
-capsule(
-elbow, materials.skin,
-0.064, 0.08,
-[0, -0.39, -0.005]
-);
+capsule(elbow, materials.hoodieDark,
+0.09, 0.035, [0, -0.33, 0]);
 
-ellipsoid(
-elbow, materials.skin,
-[0, -0.46, -0.015],
-[0.075, 0.085, 0.045]
-);
+capsule(elbow, materials.skin,
+0.064, 0.08, [0, -0.39, -0.005]);
+
+ellipsoid(elbow, materials.skin,
+[0, -0.46, -0.015], [0.075, 0.085, 0.045]);
 
 for (let finger = 0; finger < 4; finger++) {
 const fx = (finger - 1.5) * 0.033;
 
-capsule(
-elbow, materials.skin,
-0.014, 0.055,
-[fx, -0.525, -0.025]
-);
+capsule(elbow, materials.skin,
+0.014, 0.055, [fx, -0.525, -0.025]);
 }
-
-capsule(
-elbow, materials.skin,
-0.018, 0.045,
-[side * 0.075, -0.46, -0.015],
-[0, 0, side * -0.8]
-);
 
 arms[side] = { shoulder: arm, elbow };
 }
 
 // ==========================================
-// LEGS AND SHOES
+// MUSCULAR LEGS
 // ==========================================
 
 const legs = {};
@@ -692,98 +553,67 @@ const legs = {};
 for (const side of [-1, 1]) {
 const leg = new THREE.Group();
 leg.position.set(side * 0.17, 0.83, 0);
-
-// Legs follow the flying body angle.
 torso.add(leg);
 
-ellipsoid(
-leg, materials.pants,
-[0, -0.045, 0],
-[0.14, 0.17, 0.15],
-24, true
-);
+// Bigger thighs
+ellipsoid(leg, materials.pants,
+[0, -0.045, 0], [0.155, 0.18, 0.15], 24, true);
 
-capsule(
-leg, materials.pants,
-0.115, 0.32,
-[0, -0.20, 0],
-[0, 0, 0],
-true
-);
+capsule(leg, materials.pants,
+0.125, 0.32, [0, -0.20, 0],
+[0, 0, 0], true);
+
+ellipsoid(leg, materials.pantsLight,
+[0, -0.20, -0.065],
+[0.105, 0.16, 0.085]);
 
 const knee = new THREE.Group();
 knee.position.set(0, -0.39, 0);
 leg.add(knee);
 
-ellipsoid(
-knee, materials.pantsLight,
-[0, 0, -0.015],
-[0.112, 0.12, 0.12]
-);
+ellipsoid(knee, materials.pantsLight,
+[0, 0, -0.015], [0.12, 0.12, 0.12]);
 
-capsule(
-knee, materials.pants,
-0.10, 0.30,
-[0, -0.18, 0],
-[0, 0, 0],
-true
-);
+capsule(knee, materials.pants,
+0.105, 0.30, [0, -0.18, 0],
+[0, 0, 0], true);
 
-capsule(
-knee, materials.pants,
-0.085, 0.09,
-[0, -0.35, -0.015]
-);
+ellipsoid(knee, materials.pantsLight,
+[0, -0.19, -0.055],
+[0.09, 0.15, 0.07]);
 
-ellipsoid(
-knee, materials.shoes,
+ellipsoid(knee, materials.shoes,
 [0, -0.425, -0.075],
-[0.12, 0.075, 0.19],
-24, true
-);
+[0.12, 0.075, 0.19], 24, true);
 
-ellipsoid(
-knee, materials.shoes,
+ellipsoid(knee, materials.shoes,
 [0, -0.44, -0.19],
-[0.115, 0.065, 0.105]
-);
+[0.115, 0.065, 0.105]);
 
-ellipsoid(
-knee, materials.sole,
+ellipsoid(knee, materials.sole,
 [0, -0.482, -0.09],
-[0.125, 0.022, 0.20]
-);
+[0.125, 0.022, 0.20]);
 
 for (let lace = 0; lace < 3; lace++) {
 const laceZ = -0.10 - lace * 0.035;
 
-segment(
-knee, materials.shoeWhite,
+segment(knee, materials.shoeWhite,
 [-0.035, -0.385, laceZ],
-[0.035, -0.385, laceZ],
-0.005
-);
+[0.035, -0.385, laceZ], 0.005);
 }
-
-segment(
-knee, materials.white,
-[-0.055, -0.40, -0.13],
-[0.055, -0.40, -0.13],
-0.008
-);
 
 legs[side] = { hip: leg, knee };
 }
 
 // ==========================================
-// DYNAMIC SUPERHERO CAPE
+// CAPE
 // ==========================================
 
 const capeGroup = new THREE.Group();
 torso.add(capeGroup);
 
-// Anchored behind the shoulders
-capeGroup.position.set(0, 1.48, 0.22);
+// The cape starts against the upper back.
+capeGroup.position.set(0, 1.48, 0.12);
 
 const capeWidthSegments = 24;
 const capeLengthSegments = 28;
@@ -797,14 +627,15 @@ const t = y / capeLengthSegments;
 
 for (let x = 0; x <= capeWidthSegments; x++) {
 const u = (x / capeWidthSegments) * 2 - 1;
-
-// Narrow at shoulders, wide at the bottom
 const width = 0.23 + t * 0.62;
+
+// Curved upper edge and wider bottom
+const wrap = Math.pow(Math.abs(u), 2) * 0.065;
 
 capeVertices.push(
 u * width,
--t * 1.65,
-0.10 + Math.abs(u) * 0.12 + t * 0.12
+-t * 1.55,
+0.075 + wrap + t * 0.09
 );
 }
 }
@@ -827,54 +658,17 @@ new THREE.Float32BufferAttribute(capeVertices, 3)
 capeGeometry.setIndex(capeIndices);
 capeGeometry.computeVertexNormals();
 
-const capeMaterial = new THREE.MeshToonMaterial({
-color: 0xb51224,
-gradientMap: toonGradient,
-side: THREE.DoubleSide
-});
-
-const cape = new THREE.Mesh(capeGeometry, capeMaterial);
+const cape = new THREE.Mesh(capeGeometry, materials.cape);
 cape.castShadow = true;
 cape.receiveShadow = true;
 capeGroup.add(cape);
 
-// Dark edge lines on the cape
-const capeEdgeMaterial = new THREE.LineBasicMaterial({
-color: 0x16070a
-});
-
-function makeCapeEdge() {
-const geometry = new THREE.BufferGeometry();
-
-geometry.setAttribute(
-'position',
-new THREE.Float32BufferAttribute(
-new Float32Array((capeLengthSegments + 1) * 3),
-3
-)
-);
-
-const line = new THREE.Line(geometry, capeEdgeMaterial);
-capeGroup.add(line);
-
-return line;
-}
-
-const leftCapeEdge = makeCapeEdge();
-const rightCapeEdge = makeCapeEdge();
-const bottomCapeEdge = new THREE.Line(
-new THREE.BufferGeometry(),
-capeEdgeMaterial
-);
-
-capeGroup.add(bottomCapeEdge);
-
+// Store original cape shape
 const capeBasePositions = new Float32Array(capeVertices);
 
 function updateCape(time, delta) {
 const positions = capeGeometry.attributes.position;
-
-const intensity = isFlying ? 1 : 0.20;
+const intensity = isFlying ? 1 : 0.18;
 
 for (let y = 0; y <= capeLengthSegments; y++) {
 const t = y / capeLengthSegments;
@@ -882,33 +676,32 @@ const t = y / capeLengthSegments;
 for (let x = 0; x <= capeWidthSegments; x++) {
 const index = y * (capeWidthSegments + 1) + x;
 const u = (x / capeWidthSegments) * 2 - 1;
-
 const baseIndex = index * 3;
 
+// Gentle waves, stronger during flight
 const wave =
 Math.sin(time * 5 - t * 7 + u * 2) *
-0.16 * t * intensity;
+0.12 * t * intensity;
 
 const flutter =
 Math.sin(time * 8 + u * 5 + t * 4) *
-0.055 * t * intensity;
+0.04 * t * intensity;
 
-// Extra space behind the body prevents clipping.
-// Edges curve outward to wrap around the silhouette.
-const wrap =
-Math.abs(u) * 0.12 +
-t * 0.12 +
-Math.abs(u) * t * 0.15;
+// Keep the top attached close to the back.
+// Let the bottom and edges curve outward.
+const outwardCurve =
+Math.pow(Math.abs(u), 2) * 0.065 +
+t * 0.10;
 
-const sideCurl =
+const sideMovement =
 Math.pow(Math.abs(u), 2) *
 Math.sin(time * 3 + t * 4) *
-0.09 * intensity;
+0.055 * intensity;
 
 positions.setX(
 index,
 capeBasePositions[baseIndex] +
-u * t * 0.045 * Math.sin(time * 3)
+u * t * 0.035 * Math.sin(time * 3)
 );
 
 positions.setY(
@@ -919,7 +712,7 @@ capeBasePositions[baseIndex + 1]
 positions.setZ(
 index,
 capeBasePositions[baseIndex + 2] +
-wrap + wave + flutter + sideCurl
+outwardCurve + wave + flutter + sideMovement
 );
 }
 }
@@ -927,76 +720,20 @@ wrap + wave + flutter + sideCurl
 positions.needsUpdate = true;
 capeGeometry.computeVertexNormals();
 
-// Update cape edge lines to follow the moving mesh.
-const leftPositions = [];
-const rightPositions = [];
-const bottomPositions = [];
+// Shorten slightly while standing so the cape
+// doesn't hang below the ground.
+const capeScale = isFlying ? 1 : 0.72;
 
-for (let y = 0; y <= capeLengthSegments; y++) {
-const leftIndex = y * (capeWidthSegments + 1);
-const rightIndex =
-y * (capeWidthSegments + 1) + capeWidthSegments;
-
-leftPositions.push(
-positions.getX(leftIndex),
-positions.getY(leftIndex),
-positions.getZ(leftIndex) + 0.004
-);
-
-rightPositions.push(
-positions.getX(rightIndex),
-positions.getY(rightIndex),
-positions.getZ(rightIndex) + 0.004
-);
-}
-
-for (let x = 0; x <= capeWidthSegments; x++) {
-const index =
-capeLengthSegments * (capeWidthSegments + 1) + x;
-
-bottomPositions.push(
-positions.getX(index),
-positions.getY(index),
-positions.getZ(index) + 0.004
-);
-}
-
-leftCapeEdge.geometry.setFromPoints(
-Array.from(
-{ length: capeLengthSegments + 1 },
-(_, i) => new THREE.Vector3(
-leftPositions[i * 3],
-leftPositions[i * 3 + 1],
-leftPositions[i * 3 + 2]
-)
-)
-);
-
-rightCapeEdge.geometry.setFromPoints(
-Array.from(
-{ length: capeLengthSegments + 1 },
-(_, i) => new THREE.Vector3(
-rightPositions[i * 3],
-rightPositions[i * 3 + 1],
-rightPositions[i * 3 + 2]
-)
-)
-);
-
-bottomCapeEdge.geometry.setFromPoints(
-Array.from(
-{ length: capeWidthSegments + 1 },
-(_, i) => new THREE.Vector3(
-bottomPositions[i * 3],
-bottomPositions[i * 3 + 1],
-bottomPositions[i * 3 + 2]
-)
-)
+capeGroup.scale.y = THREE.MathUtils.damp(
+capeGroup.scale.y,
+capeScale,
+5,
+delta
 );
 }
 
 // ==========================================
-// PLAYER MOVEMENT SETTINGS
+// MOVEMENT SETTINGS
 // ==========================================
 
 const keys = {};
@@ -1004,6 +741,10 @@ const keys = {};
 let verticalVelocity = 0;
 let isGrounded = true;
 let isFlying = false;
+
+// How far the flying pose has tilted forward.
+// 0 = upright, 1 = Superman pose.
+let flightLean = 0;
 
 const gravity = -22;
 const jumpStrength = 8;
@@ -1015,7 +756,7 @@ const flySpeed = 10;
 let currentSpeed = 0;
 
 // ==========================================
-// CAMERA SETTINGS
+// CAMERA
 // ==========================================
 
 let cameraYaw = 0;
@@ -1066,8 +807,6 @@ isFlying = !isFlying;
 if (isFlying) {
 verticalVelocity = 0;
 isGrounded = false;
-} else {
-verticalVelocity = 0;
 }
 }
 });
@@ -1118,7 +857,7 @@ camera.lookAt(cameraTarget);
 }
 
 // ==========================================
-// ANIMATION SYSTEM
+// CHARACTER ANIMATION
 // ==========================================
 
 let animationTime = 0;
@@ -1138,7 +877,10 @@ let legSwing = 0;
 let bounce = 0;
 let lean = 0;
 
+// ======================================
 // IDLE BREATHING
+// ======================================
+
 if (isIdle) {
 const breathing = Math.sin(animationTime * 1.8);
 const breathingScale = 1 + breathing * 0.007;
@@ -1147,26 +889,18 @@ torso.scale.y = THREE.MathUtils.damp(
 torso.scale.y, breathingScale, 5, delta
 );
 
-torso.rotation.z = THREE.MathUtils.damp(
-torso.rotation.z,
-Math.sin(animationTime * 0.8) * 0.009,
-4, delta
-);
-
 bounce = breathing * 0.008;
 armSwing = 0.025;
-
 } else {
 torso.scale.y = THREE.MathUtils.damp(
 torso.scale.y, 1, 8, delta
 );
-
-torso.rotation.z = THREE.MathUtils.damp(
-torso.rotation.z, 0, 8, delta
-);
 }
 
-// WALK
+// ======================================
+// WALKING
+// ======================================
+
 if (isMoving && currentSpeed <= walkSpeed + 0.5) {
 armSwing = 0.45;
 legSwing = 0.50;
@@ -1174,7 +908,10 @@ bounce = Math.abs(Math.sin(animationTime * 8)) * 0.025;
 lean = 0.04;
 }
 
-// RUN
+// ======================================
+// RUNNING
+// ======================================
+
 if (isMoving && currentSpeed > walkSpeed + 0.5) {
 armSwing = 0.85;
 legSwing = 0.95;
@@ -1182,92 +919,131 @@ bounce = Math.abs(Math.sin(animationTime * 11)) * 0.055;
 lean = 0.12;
 }
 
-// JUMP
+// ======================================
+// JUMPING
+// ======================================
+
 if (!isGrounded && !isFlying) {
 armSwing = -0.8;
 legSwing = 0.25;
 lean = -0.08;
 }
 
-// SUPERMAN FLIGHT
+// ======================================
+// FLYING POSTURE
+// ======================================
+
 if (isFlying) {
-// Horizontal body pose
-lean = -Math.PI / 2;
+// Holding W gradually makes him horizontal.
+// Releasing W gradually returns him upright.
+const targetFlightLean = keys['KeyW'] ? 1 : 0;
 
-// Arms extend forward
-armSwing = Math.PI;
+flightLean = THREE.MathUtils.damp(
+flightLean,
+targetFlightLean,
+2.8,
+delta
+);
 
-// Legs trail behind naturally
-legSwing = 0.20;
+// Upright to nearly horizontal.
+lean = -flightLean * 1.48;
+
+// Arms gradually reach forward.
+armSwing = THREE.MathUtils.lerp(
+0.05,
+Math.PI,
+flightLean
+);
+
+// Legs trail behind in the horizontal pose.
+legSwing = 0.15 * flightLean;
+
+} else {
+flightLean = 0;
 }
 
 const wave = Math.sin(
-animationTime * (
-currentSpeed > walkSpeed + 0.5 ? 11 : 8
-)
+animationTime *
+(currentSpeed > walkSpeed + 0.5 ? 11 : 8)
 );
 
-// ARM AND LEG ANIMATION
+// ======================================
+// ARMS AND LEGS
+// ======================================
+
 for (const side of [-1, 1]) {
 const arm = arms[side];
 const leg = legs[side];
 
 const armTarget = isFlying
-? Math.PI
+? armSwing
 : armSwing * wave * side;
 
 arm.shoulder.rotation.x = THREE.MathUtils.damp(
-arm.shoulder.rotation.x, armTarget, 8, delta
+arm.shoulder.rotation.x,
+armTarget,
+7,
+delta
 );
 
 arm.shoulder.rotation.z = THREE.MathUtils.damp(
 arm.shoulder.rotation.z,
-side * (isFlying ? 0.10 : 0.04),
-8, delta
+side * THREE.MathUtils.lerp(0.04, 0.12, flightLean),
+7,
+delta
 );
-
-const elbowTarget = isFlying
-? -0.12
-: (isMoving ? -0.25 : -0.05);
 
 arm.elbow.rotation.x = THREE.MathUtils.damp(
-arm.elbow.rotation.x, elbowTarget, 8, delta
+arm.elbow.rotation.x,
+isFlying ? -0.12 : (isMoving ? -0.25 : -0.05),
+7,
+delta
 );
-
-const legTarget = isFlying
-? -0.12
-: legSwing * wave * side;
 
 leg.hip.rotation.x = THREE.MathUtils.damp(
-leg.hip.rotation.x, legTarget, 8, delta
+leg.hip.rotation.x,
+isFlying ? -0.12 * flightLean : legSwing * wave * side,
+7,
+delta
 );
 
-const kneeTarget = isFlying
-? 0.12
-: Math.max(0, -wave * side) * speedRatio * 0.65;
-
 leg.knee.rotation.x = THREE.MathUtils.damp(
-leg.knee.rotation.x, kneeTarget, 8, delta
+leg.knee.rotation.x,
+isFlying
+? 0.12 * flightLean
+: Math.max(0, -wave * side) * speedRatio * 0.65,
+7,
+delta
 );
 }
 
+// ======================================
 // BODY
+// ======================================
+
 torso.position.y = THREE.MathUtils.damp(
 torso.position.y, bounce, 8, delta
 );
 
 torso.rotation.x = THREE.MathUtils.damp(
-torso.rotation.x, lean, 8, delta
+torso.rotation.x, lean, 7, delta
 );
 
+// ======================================
 // HEAD
-// Counter-rotate the head to keep his face looking forward.
+// ======================================
+
+// Counter-rotate the head so he keeps his
+// head and neck aligned as his body tilts.
 const headTiltTarget = isFlying
-? Math.PI / 2
+? flightLean * 1.48
 : (!isGrounded ? 0.05 : 0);
 
 head.rotation.x = THREE.MathUtils.damp(
-head.rotation.x, headTiltTarget, 7, delta
+head.rotation.x,
+headTiltTarget,
+7,
+delta
 );
 
 if (isIdle) {
@@ -1277,7 +1053,8 @@ Math.sin(animationTime * 0.8) * 0.025;
 head.rotation.z = THREE.MathUtils.damp(
 head.rotation.z,
 Math.sin(animationTime * 0.65) * 0.012,
-4, delta
+4,
+delta
 );
 } else {
 head.rotation.y = THREE.MathUtils.damp(
@@ -1326,11 +1103,15 @@ moveForward /= inputLength;
 moveSideways /= inputLength;
 
 forwardVector.set(
--Math.sin(cameraYaw), 0, -Math.cos(cameraYaw)
+-Math.sin(cameraYaw),
+0,
+-Math.cos(cameraYaw)
 );
 
 rightVector.set(
-Math.cos(cameraYaw), 0, -Math.sin(cameraYaw)
+Math.cos(cameraYaw),
+0,
+-Math.sin(cameraYaw)
 );
 
 movementDirection.set(0, 0, 0);
@@ -1349,19 +1130,24 @@ const isRunning =
 keys['ShiftLeft'] || keys['ShiftRight'];
 
 const targetSpeed = isFlying
-? flySpeed
+? (isRunning ? flySpeed * 1.5 : flySpeed)
 : (isRunning ? runSpeed : walkSpeed);
 
 currentSpeed = THREE.MathUtils.damp(
-currentSpeed, targetSpeed, 8, delta
+currentSpeed,
+targetSpeed,
+8,
+delta
 );
 
 player.position.addScaledVector(
-movementDirection, currentSpeed * delta
+movementDirection,
+currentSpeed * delta
 );
 
 const targetRotation = Math.atan2(
--movementDirection.x, -movementDirection.z
+-movementDirection.x,
+-movementDirection.z
 );
 
 const angleDifference = Math.atan2(
@@ -1388,14 +1174,23 @@ angleDifference * Math.min(1, delta * 5);
 }
 }
 
-// JUMPING AND FLYING
+// ======================================
+// VERTICAL MOVEMENT
+// ======================================
+
 if (isFlying) {
 const verticalInput =
 (keys['Space'] ? 1 : 0) -
-(keys['ControlLeft'] || keys['ControlRight'] ? 1 : 0);
+(
+keys['ControlLeft'] ||
+keys['ControlRight'] ? 1 : 0
+);
 
 verticalVelocity = THREE.MathUtils.damp(
-verticalVelocity, verticalInput * 5, 8, delta
+verticalVelocity,
+verticalInput * 5,
+8,
+delta
 );
 
 player.position.y += verticalVelocity * delta;
@@ -1415,6 +1210,7 @@ isGrounded = true;
 }
 }
 
+// UPDATE EVERYTHING
 updateCharacterAnimation(delta);
 updateCape(animationTime, delta);
 updateCamera();
@@ -1430,15 +1226,16 @@ window.addEventListener('resize', function () {
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
 });
 
 // ==========================================
 // START GAME
 // ==========================================
 
-console.log(
-'THE TRAGIC 3 - SUPERMAN CHUCKLE NUTS LOADED'
-);
+console.log('THE TRAGIC 3 - CHUCKLE NUTS LOADED');
 
 update();
