@@ -12,10 +12,7 @@ scene.fog = new THREE.Fog(0x8299a3, 35, 150);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
-70,
-window.innerWidth / window.innerHeight,
-0.1,
-500
+70, window.innerWidth / window.innerHeight, 0.1, 500
 );
 
 // RENDERER
@@ -90,20 +87,25 @@ scene.add(rimLight);
 // ==========================================
 
 const materials = {
-hoodie: toonMaterial(0x858b95),
-hoodieDark: toonMaterial(0x424954),
-hoodieLight: toonMaterial(0xb9c0ca),
+// Yellow zip-up hoodie
+hoodie: toonMaterial(0xe6ad20),
+hoodieDark: toonMaterial(0x96600d),
+hoodieLight: toonMaterial(0xffd95a),
+
 shirt: toonMaterial(0x111318),
 pants: toonMaterial(0x252a35),
 pantsLight: toonMaterial(0x414958),
 shoes: toonMaterial(0x17191e),
 shoeWhite: toonMaterial(0xe5e5e5),
+
 skin: toonMaterial(0xb77d59),
 skinLight: toonMaterial(0xd69a72),
 skinDark: toonMaterial(0x805039),
+
 hair: toonMaterial(0x211711),
 hairLight: toonMaterial(0x493023),
 hairHighlight: toonMaterial(0x765039),
+
 white: toonMaterial(0xf1eee8),
 eye: toonMaterial(0x17120f),
 eyebrow: toonMaterial(0x241812),
@@ -111,7 +113,8 @@ mouth: toonMaterial(0x572e27),
 spider: toonMaterial(0xb6bbc3),
 zipper: toonMaterial(0xc6cbd1),
 sole: toonMaterial(0xd9d9d9),
-cape: toonMaterial(0xb51224)
+cape: toonMaterial(0xb51224),
+capeLight: toonMaterial(0xe02b3d)
 };
 
 // ==========================================
@@ -281,49 +284,58 @@ const torso = new THREE.Group();
 visual.add(torso);
 
 // ==========================================
-// MUSCULAR HOODIE BODY
+// MUSCULAR YELLOW ZIP-UP HOODIE
 // ==========================================
 
-// Wider chest and shoulders
+// Main chest
 ellipsoid(torso, materials.hoodie,
 [0, 1.13, 0], [0.35, 0.45, 0.205], 32, true);
 
+// Broad shoulders
 ellipsoid(torso, materials.hoodie,
 [0, 1.38, 0], [0.38, 0.17, 0.205], 32, true);
 
-// Chest shaping beneath the hoodie
+// Chest highlights
 ellipsoid(torso, materials.hoodieLight,
 [-0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
 ellipsoid(torso, materials.hoodieLight,
 [0.12, 1.29, -0.135], [0.16, 0.14, 0.075]);
 
+// Darker lower hoodie folds
 ellipsoid(torso, materials.hoodieDark,
 [0, 1.04, -0.16], [0.23, 0.12, 0.055]);
 
-// Shirt
+// Black shirt underneath
 ellipsoid(torso, materials.shirt,
 [0, 1.15, -0.19], [0.19, 0.29, 0.035]);
 
-// Hood
+// Hood behind the neck
 ellipsoid(torso, materials.hoodieDark,
 [0, 1.49, 0.115], [0.27, 0.23, 0.12], 32, true);
 
-// Hoodie panels
+ellipsoid(torso, materials.hoodieLight,
+[0, 1.48, 0.015], [0.20, 0.13, 0.045]);
+
+// Hoodie front panels
 ellipsoid(torso, materials.hoodieLight,
 [-0.16, 1.14, -0.145], [0.14, 0.34, 0.055]);
 
 ellipsoid(torso, materials.hoodie,
 [0.16, 1.14, -0.145], [0.14, 0.34, 0.055]);
 
-// Zipper
+// Silver zipper
 segment(torso, materials.zipper,
-[0, 1.43, -0.215], [0, 0.85, -0.18], 0.008);
+[0, 1.43, -0.215], [0, 0.85, -0.18], 0.009, true);
 
 ellipsoid(torso, materials.zipper,
-[0, 1.42, -0.22], [0.016, 0.03, 0.01], 12);
+[0, 1.42, -0.22], [0.018, 0.03, 0.01], 12);
 
-// Hoodie seams
+// Zipper pull
+segment(torso, materials.zipper,
+[0, 1.42, -0.235], [0, 1.37, -0.235], 0.006);
+
+// Hoodie seams and folds
 for (const side of [-1, 1]) {
 segment(torso, materials.hoodieDark,
 [side * 0.065, 1.42, -0.195],
@@ -331,11 +343,20 @@ segment(torso, materials.hoodieDark,
 
 segment(torso, materials.hoodieDark,
 [side * 0.28, 1.32, -0.10],
-[side * 0.28, 0.98, -0.12], 0.005);
+[side * 0.28, 0.98, -0.12], 0.006);
 
 segment(torso, materials.hoodieLight,
 [side * 0.10, 1.52, -0.10],
 [side * 0.25, 1.47, -0.08], 0.009);
+
+// Small fabric folds
+segment(torso, materials.hoodieDark,
+[side * 0.19, 0.99, -0.18],
+[side * 0.12, 0.96, -0.19], 0.006);
+
+segment(torso, materials.hoodieLight,
+[side * 0.22, 1.08, -0.19],
+[side * 0.17, 1.04, -0.20], 0.006);
 }
 
 ellipsoid(torso, materials.hoodieDark,
@@ -367,16 +388,25 @@ segment(torso, materials.spider,
 }
 
 // ==========================================
-// HEAD
+// HEAD AND LONGER NECK
 // ==========================================
 
 const head = new THREE.Group();
 head.position.set(0, 1.61, 0);
 torso.add(head);
 
-capsule(head, materials.skin, 0.105, 0.15,
-[0, -0.22, 0], [0, 0, 0], true);
+// Longer neck, extending naturally into the hoodie
+capsule(head, materials.skin, 0.105, 0.30,
+[0, -0.27, 0], [0, 0, 0], true);
 
+// Neck front shading
+ellipsoid(head, materials.skinLight,
+[0, -0.28, -0.085], [0.075, 0.18, 0.045]);
+
+ellipsoid(head, materials.skinDark,
+[0, -0.30, 0.055], [0.085, 0.17, 0.045]);
+
+// Head shape
 ellipsoid(head, materials.skin,
 [0, 0, 0], [0.205, 0.255, 0.19], 32, true);
 
@@ -424,29 +454,30 @@ segment(head, materials.mouth,
 [0.047, -0.135, -0.173], 0.008);
 
 // ==========================================
-// DETAILED CURLY HAIR
+// MORE DETAILED CURLY HAIR
 // ==========================================
 
+// Main hair volume
 ellipsoid(head, materials.hair,
-[0, 0.13, 0.025], [0.225, 0.15, 0.20], 32, true);
+[0, 0.13, 0.025], [0.225, 0.15, 0.20], 40, true);
 
 ellipsoid(head, materials.hair,
 [0, 0.10, -0.12], [0.205, 0.09, 0.10]);
 
-// Dense curls across the top
-for (let i = 0; i < 85; i++) {
+// Dense top curls
+for (let i = 0; i < 125; i++) {
 const angle = i * 2.399;
-const radius = 0.035 + (i % 7) * 0.023;
+const radius = 0.025 + (i % 9) * 0.020;
 
 const x = Math.cos(angle) * radius;
 const z = Math.sin(angle) * radius * 0.78;
-const y = 0.15 + (i % 5) * 0.018;
+const y = 0.15 + (i % 6) * 0.016;
 
-const curlSize = 0.025 + (i % 4) * 0.009;
+const curlSize = 0.024 + (i % 4) * 0.009;
 
 let material = materials.hair;
 
-if (i % 9 === 0) {
+if (i % 11 === 0) {
 material = materials.hairHighlight;
 } else if (i % 3 === 0) {
 material = materials.hairLight;
@@ -455,32 +486,66 @@ material = materials.hairLight;
 ellipsoid(head, material,
 [x, y, z],
 [curlSize, curlSize * 0.88, curlSize * 0.95],
-14);
+16);
+}
+
+// Small raised curl details
+for (let i = 0; i < 55; i++) {
+const angle = i * 2.399 + 0.5;
+const radius = 0.04 + (i % 6) * 0.022;
+
+const x = Math.cos(angle) * radius;
+const z = Math.sin(angle) * radius * 0.72;
+const y = 0.18 + (i % 4) * 0.014;
+
+ellipsoid(head,
+i % 5 === 0 ? materials.hairHighlight : materials.hairLight,
+[x, y, z],
+[0.013, 0.021, 0.013],
+10);
 }
 
 // Individual curls along both sides
 for (const side of [-1, 1]) {
-for (let i = 0; i < 9; i++) {
-const y = 0.12 - i * 0.027;
+for (let i = 0; i < 11; i++) {
+const y = 0.12 - i * 0.025;
 const z = -0.025 + (i % 3) * 0.045;
 
 ellipsoid(head,
 i % 3 === 0 ? materials.hairLight : materials.hair,
 [side * (0.17 + (i % 2) * 0.025), y, z],
 [0.045, 0.042, 0.045],
-14);
+16);
 }
 }
 
 // Hairline curls
-for (let i = 0; i < 7; i++) {
-const x = (i - 3) * 0.047;
+for (let i = 0; i < 9; i++) {
+const x = (i - 4) * 0.039;
 
 ellipsoid(head,
 i % 2 === 0 ? materials.hairLight : materials.hair,
 [x, 0.075, -0.155],
-[0.035, 0.045, 0.035],
-14);
+[0.034, 0.045, 0.035],
+16);
+}
+
+// Fine curved hair strands
+for (let i = 0; i < 14; i++) {
+const x = (i - 6.5) * 0.027;
+
+const curve = new THREE.CatmullRomCurve3([
+new THREE.Vector3(x, 0.18, -0.115),
+new THREE.Vector3(x + 0.012, 0.205, -0.12),
+new THREE.Vector3(x + 0.018, 0.19, -0.14)
+]);
+
+const strand = new THREE.Mesh(
+new THREE.TubeGeometry(curve, 8, 0.004, 5, false),
+i % 3 === 0 ? materials.hairHighlight : materials.hairLight
+);
+
+head.add(strand);
 }
 
 // ==========================================
@@ -494,7 +559,6 @@ const arm = new THREE.Group();
 arm.position.set(side * 0.36, 1.37, 0);
 torso.add(arm);
 
-// Larger shoulder muscle
 ellipsoid(arm, materials.hoodie,
 [0, -0.035, 0],
 [0.145, 0.15, 0.14], 24, true);
@@ -503,12 +567,10 @@ ellipsoid(arm, materials.hoodieLight,
 [side * 0.025, -0.08, -0.045],
 [0.105, 0.12, 0.105]);
 
-// Upper arm
 capsule(arm, materials.hoodie,
 0.112, 0.29, [0, -0.21, 0],
 [0, 0, 0], true);
 
-// Elbow pivot
 const elbow = new THREE.Group();
 elbow.position.set(0, -0.39, 0);
 arm.add(elbow);
@@ -516,7 +578,6 @@ arm.add(elbow);
 ellipsoid(elbow, materials.hoodie,
 [0, 0, 0], [0.115, 0.12, 0.11]);
 
-// Forearm
 capsule(elbow, materials.hoodie,
 0.098, 0.28, [0, -0.16, 0],
 [0, 0, 0], true);
@@ -555,7 +616,6 @@ const leg = new THREE.Group();
 leg.position.set(side * 0.17, 0.83, 0);
 torso.add(leg);
 
-// Bigger thighs
 ellipsoid(leg, materials.pants,
 [0, -0.045, 0], [0.155, 0.18, 0.15], 24, true);
 
@@ -606,17 +666,17 @@ legs[side] = { hip: leg, knee };
 }
 
 // ==========================================
-// CAPE
+// CURVED CAPE
 // ==========================================
 
 const capeGroup = new THREE.Group();
 torso.add(capeGroup);
 
-// The cape starts against the upper back.
+// Cape collar sits close to the upper back
 capeGroup.position.set(0, 1.48, 0.12);
 
-const capeWidthSegments = 24;
-const capeLengthSegments = 28;
+const capeWidthSegments = 32;
+const capeLengthSegments = 32;
 
 const capeGeometry = new THREE.BufferGeometry();
 const capeVertices = [];
@@ -627,15 +687,18 @@ const t = y / capeLengthSegments;
 
 for (let x = 0; x <= capeWidthSegments; x++) {
 const u = (x / capeWidthSegments) * 2 - 1;
-const width = 0.23 + t * 0.62;
 
-// Curved upper edge and wider bottom
-const wrap = Math.pow(Math.abs(u), 2) * 0.065;
+// Rounded shoulder width and flowing lower shape
+const width = 0.39 + t * 0.48;
+
+// Curved top and rounded sides
+const shoulderWrap = Math.pow(Math.abs(u), 2.2) * 0.13;
+const lowerCurve = t * 0.11;
 
 capeVertices.push(
 u * width,
 -t * 1.55,
-0.075 + wrap + t * 0.09
+0.16 - shoulderWrap + lowerCurve
 );
 }
 }
@@ -663,6 +726,22 @@ cape.castShadow = true;
 cape.receiveShadow = true;
 capeGroup.add(cape);
 
+// Cape highlight along the upper collar
+const collarCurve = new THREE.CatmullRomCurve3([
+new THREE.Vector3(-0.39, 0, 0.10),
+new THREE.Vector3(-0.22, 0.015, 0.12),
+new THREE.Vector3(0, 0.025, 0.16),
+new THREE.Vector3(0.22, 0.015, 0.12),
+new THREE.Vector3(0.39, 0, 0.10)
+]);
+
+const capeCollar = new THREE.Mesh(
+new THREE.TubeGeometry(collarCurve, 24, 0.025, 8, false),
+materials.capeLight
+);
+
+capeGroup.add(capeCollar);
+
 // Store original cape shape
 const capeBasePositions = new Float32Array(capeVertices);
 
@@ -678,7 +757,7 @@ const index = y * (capeWidthSegments + 1) + x;
 const u = (x / capeWidthSegments) * 2 - 1;
 const baseIndex = index * 3;
 
-// Gentle waves, stronger during flight
+// Smooth rippling movement
 const wave =
 Math.sin(time * 5 - t * 7 + u * 2) *
 0.12 * t * intensity;
@@ -687,11 +766,11 @@ const flutter =
 Math.sin(time * 8 + u * 5 + t * 4) *
 0.04 * t * intensity;
 
-// Keep the top attached close to the back.
-// Let the bottom and edges curve outward.
+// Curve the cape around the shoulders.
+// Keep the top close to the character.
 const outwardCurve =
-Math.pow(Math.abs(u), 2) * 0.065 +
-t * 0.10;
+Math.pow(Math.abs(u), 2.2) * 0.13 +
+t * 0.11;
 
 const sideMovement =
 Math.pow(Math.abs(u), 2) *
@@ -720,8 +799,6 @@ outwardCurve + wave + flutter + sideMovement
 positions.needsUpdate = true;
 capeGeometry.computeVertexNormals();
 
-// Shorten slightly while standing so the cape
-// doesn't hang below the ground.
 const capeScale = isFlying ? 1 : 0.72;
 
 capeGroup.scale.y = THREE.MathUtils.damp(
@@ -742,8 +819,6 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let isFlying = false;
 
-// How far the flying pose has tilted forward.
-// 0 = upright, 1 = Superman pose.
 let flightLean = 0;
 
 const gravity = -22;
@@ -877,10 +952,7 @@ let legSwing = 0;
 let bounce = 0;
 let lean = 0;
 
-// ======================================
 // IDLE BREATHING
-// ======================================
-
 if (isIdle) {
 const breathing = Math.sin(animationTime * 1.8);
 const breathingScale = 1 + breathing * 0.007;
@@ -897,10 +969,7 @@ torso.scale.y, 1, 8, delta
 );
 }
 
-// ======================================
 // WALKING
-// ======================================
-
 if (isMoving && currentSpeed <= walkSpeed + 0.5) {
 armSwing = 0.45;
 legSwing = 0.50;
@@ -908,10 +977,7 @@ bounce = Math.abs(Math.sin(animationTime * 8)) * 0.025;
 lean = 0.04;
 }
 
-// ======================================
 // RUNNING
-// ======================================
-
 if (isMoving && currentSpeed > walkSpeed + 0.5) {
 armSwing = 0.85;
 legSwing = 0.95;
@@ -919,23 +985,15 @@ bounce = Math.abs(Math.sin(animationTime * 11)) * 0.055;
 lean = 0.12;
 }
 
-// ======================================
 // JUMPING
-// ======================================
-
 if (!isGrounded && !isFlying) {
 armSwing = -0.8;
 legSwing = 0.25;
 lean = -0.08;
 }
 
-// ======================================
 // FLYING POSTURE
-// ======================================
-
 if (isFlying) {
-// Holding W gradually makes him horizontal.
-// Releasing W gradually returns him upright.
 const targetFlightLean = keys['KeyW'] ? 1 : 0;
 
 flightLean = THREE.MathUtils.damp(
@@ -945,19 +1003,15 @@ targetFlightLean,
 delta
 );
 
-// Upright to nearly horizontal.
 lean = -flightLean * 1.48;
 
-// Arms gradually reach forward.
 armSwing = THREE.MathUtils.lerp(
 0.05,
 Math.PI,
 flightLean
 );
 
-// Legs trail behind in the horizontal pose.
 legSwing = 0.15 * flightLean;
-
 } else {
 flightLean = 0;
 }
@@ -967,10 +1021,7 @@ animationTime *
 (currentSpeed > walkSpeed + 0.5 ? 11 : 8)
 );
 
-// ======================================
 // ARMS AND LEGS
-// ======================================
-
 for (const side of [-1, 1]) {
 const arm = arms[side];
 const leg = legs[side];
@@ -1017,10 +1068,7 @@ delta
 );
 }
 
-// ======================================
 // BODY
-// ======================================
-
 torso.position.y = THREE.MathUtils.damp(
 torso.position.y, bounce, 8, delta
 );
@@ -1029,12 +1077,7 @@ torso.rotation.x = THREE.MathUtils.damp(
 torso.rotation.x, lean, 7, delta
 );
 
-// ======================================
 // HEAD
-// ======================================
-
-// Counter-rotate the head so he keeps his
-// head and neck aligned as his body tilts.
 const headTiltTarget = isFlying
 ? flightLean * 1.48
 : (!isGrounded ? 0.05 : 0);
@@ -1174,10 +1217,7 @@ angleDifference * Math.min(1, delta * 5);
 }
 }
 
-// ======================================
 // VERTICAL MOVEMENT
-// ======================================
-
 if (isFlying) {
 const verticalInput =
 (keys['Space'] ? 1 : 0) -
@@ -1210,7 +1250,6 @@ isGrounded = true;
 }
 }
 
-// UPDATE EVERYTHING
 updateCharacterAnimation(delta);
 updateCape(animationTime, delta);
 updateCamera();
@@ -1227,8 +1266,7 @@ camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 
 renderer.setSize(
-window.innerWidth,
-window.innerHeight
+window.innerWidth, window.innerHeight
 );
 });
 
