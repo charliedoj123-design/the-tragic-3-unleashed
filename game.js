@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 
 // ==========================================
-// THE TRAGIC 3
-// CUSTOM CHUCKLE NUTS GAME ENGINE
+// THE TRAGIC 3 - CHUCKLE NUTS
+// REALISTIC 3D COMIC BOOK EDITION
 // ==========================================
 
 
@@ -15,26 +15,19 @@ scene.fog = new THREE.Fog(0x8299a3, 35, 150);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
-    70,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    500
+    70, window.innerWidth / window.innerHeight, 0.1, 500
 );
 
 
 // RENDERER
-const renderer = new THREE.WebGLRenderer({
-    antialias: true
-});
-
-
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.15;
 
 
 document.body.style.margin = '0';
@@ -42,11 +35,34 @@ document.body.style.overflow = 'hidden';
 document.body.appendChild(renderer.domElement);
 
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(0xffffff, 0x46534a, 2));
+// ==========================================
+// COMIC BOOK SHADING
+// ==========================================
 
 
-const sunlight = new THREE.DirectionalLight(0xffffff, 3);
+// Three bands of light: shadow, midtone, highlight.
+const toonData = new Uint8Array([
+    45, 45, 45, 255,
+    115, 115, 115, 255,
+    190, 190, 190, 255,
+    255, 255, 255, 255
+]);
+
+
+const toonGradient = new THREE.DataTexture(
+    toonData, 4, 1, THREE.RGBAFormat
+);
+toonGradient.minFilter = THREE.NearestFilter;
+toonGradient.magFilter = THREE.NearestFilter;
+toonGradient.generateMipmaps = false;
+toonGradient.needsUpdate = true;
+
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xffffff, 0x46534a, 2.1));
+
+
+const sunlight = new THREE.DirectionalLight(0xffffff, 3.2);
 sunlight.position.set(-30, 50, 20);
 sunlight.castShadow = true;
 sunlight.shadow.mapSize.set(2048, 2048);
@@ -57,7 +73,163 @@ sunlight.shadow.camera.bottom = -60;
 scene.add(sunlight);
 
 
+// Extra comic-style fill light
+const fillLight = new THREE.DirectionalLight(0x9abaff, 0.8);
+fillLight.position.set(15, 10, -20);
+scene.add(fillLight);
+
+
+// ==========================================
+// MATERIALS
+// ==========================================
+
+
+function toonMaterial(color, extra = {}) {
+    return new THREE.MeshToonMaterial({
+        color,
+        gradientMap: toonGradient,
+        ...extra
+    });
+}
+
+
+const materials = {
+    hoodie: toonMaterial(0x858b95),
+    hoodieDark: toonMaterial(0x424954),
+    hoodieLight: toonMaterial(0xaeb4bd),
+    shirt: toonMaterial(0x111318),
+    pants: toonMaterial(0x252a35),
+    pantsLight: toonMaterial(0x343b48),
+    shoes: toonMaterial(0x17191e),
+    shoeWhite: toonMaterial(0xe5e5e5),
+    skin: toonMaterial(0xb77d59),
+    skinLight: toonMaterial(0xd69a72),
+    skinDark: toonMaterial(0x805039),
+    hair: toonMaterial(0x211711),
+    hairLight: toonMaterial(0x493023),
+    hairHighlight: toonMaterial(0x62412e),
+    white: toonMaterial(0xf1eee8),
+    eye: toonMaterial(0x17120f),
+    eyebrow: toonMaterial(0x241812),
+    mouth: toonMaterial(0x572e27),
+    spider: toonMaterial(0xb6bbc3),
+    zipper: toonMaterial(0xc6cbd1),
+    sole: toonMaterial(0xd9d9d9)
+};
+
+
+// Black comic outline material
+const outlineMaterial = new THREE.MeshBasicMaterial({
+    color: 0x101018,
+    side: THREE.BackSide
+});
+
+
+// ==========================================
+// OBJECT HELPERS
+// ==========================================
+
+
+function makeMesh(
+    geometry,
+    material,
+    parent,
+    x, y, z,
+    outlined = true
+) {
+    const mesh = new THREE.Mesh(geometry, material);
+
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+
+
+    if (outlined) {
+        const outline = new THREE.Mesh(geometry, outlineMaterial);
+        outline.position.copy(mesh.position);
+        outline.quaternion.copy(mesh.quaternion);
+        outline.scale.setScalar(1.035);
+        outline.castShadow = false;
+        outline.receiveShadow = false;
+        outline.renderOrder = 1;
+        mesh.renderOrder = 2;
+        parent.add(outline);
+    }
+
+
+    return mesh;
+}
+
+
+function ellipsoid(
+    parent, material, position, scale,
+    segments = 32
+) {
+    const mesh = makeMesh(
+        new THREE.SphereGeometry(1, segments, 24),
+        material,
+        parent,
+        position[0], position[1], position[2]
+    );
+
+
+    mesh.scale.set(scale[0], scale[1], scale[2]);
+    return mesh;
+}
+
+
+function capsule(
+    parent, material, radius, length,
+    position, rotation = [0, 0, 0]
+) {
+    const mesh = makeMesh(
+        new THREE.CapsuleGeometry(radius, length, 8, 20),
+        material,
+        parent,
+        position[0], position[1], position[2]
+    );
+
+
+    mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+    return mesh;
+}
+
+
+function segment(
+    parent, material, start, end, radius
+) {
+    const a = new THREE.Vector3(...start);
+    const b = new THREE.Vector3(...end);
+    const direction = new THREE.Vector3().subVectors(b, a);
+
+
+    const mesh = makeMesh(
+        new THREE.CylinderGeometry(
+            radius, radius, direction.length(), 12
+        ),
+        material,
+        parent,
+        ...(a.clone().add(b).multiplyScalar(0.5).toArray())
+    );
+
+
+    mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.clone().normalize()
+    );
+
+
+    return mesh;
+}
+
+
+// ==========================================
 // GROUND
+// ==========================================
+
+
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(500, 500),
     new THREE.MeshStandardMaterial({
@@ -82,7 +254,7 @@ function createTree(x, z, scale = 1) {
 
 
     const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.3, 2.5, 8),
+        new THREE.CylinderGeometry(0.18, 0.3, 2.5, 10),
         new THREE.MeshStandardMaterial({ color: 0x59402c })
     );
 
@@ -93,7 +265,7 @@ function createTree(x, z, scale = 1) {
 
 
     const leaves = new THREE.Mesh(
-        new THREE.ConeGeometry(1.5, 4, 8),
+        new THREE.ConeGeometry(1.5, 4, 10),
         new THREE.MeshStandardMaterial({ color: 0x263f2b })
     );
 
@@ -111,7 +283,7 @@ function createTree(x, z, scale = 1) {
 
 function createRock(x, z, scale = 1) {
     const rock = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(1, 0),
+        new THREE.DodecahedronGeometry(1, 1),
         new THREE.MeshStandardMaterial({
             color: 0x62645e,
             roughness: 1
@@ -141,14 +313,12 @@ for (let i = 0; i < 110; i++) {
 for (let i = 0; i < 55; i++) {
     const x = (Math.random() - 0.5) * 150;
     const z = (Math.random() - 0.5) * 150;
-
-
     createRock(x, z, 0.4 + Math.random() * 1.3);
 }
 
 
 // ==========================================
-// CHUCKLE NUTS - CUSTOM 3D MODEL
+// CHUCKLE NUTS MODEL
 // ==========================================
 
 
@@ -160,249 +330,153 @@ const visual = new THREE.Group();
 player.add(visual);
 
 
-const materials = {
-    hoodie: new THREE.MeshStandardMaterial({
-        color: 0x777d87,
-        roughness: 0.95
-    }),
+// ==========================================
+// TORSO AND HOODIE
+// ==========================================
 
 
-    hoodieDark: new THREE.MeshStandardMaterial({
-        color: 0x515761,
-        roughness: 0.95
-    }),
-
-
-    shirt: new THREE.MeshStandardMaterial({
-        color: 0x111318,
-        roughness: 0.8
-    }),
-
-
-    pants: new THREE.MeshStandardMaterial({
-        color: 0x242832,
-        roughness: 0.95
-    }),
-
-
-    shoes: new THREE.MeshStandardMaterial({
-        color: 0x17191d,
-        roughness: 0.9
-    }),
-
-
-    skin: new THREE.MeshStandardMaterial({
-        color: 0xb77d59,
-        roughness: 0.85
-    }),
-
-
-    hair: new THREE.MeshStandardMaterial({
-        color: 0x211711,
-        roughness: 1
-    }),
-
-
-    hairLight: new THREE.MeshStandardMaterial({
-        color: 0x35251c,
-        roughness: 1
-    }),
-
-
-    white: new THREE.MeshStandardMaterial({
-        color: 0xe8e5df
-    }),
-
-
-    eye: new THREE.MeshStandardMaterial({
-        color: 0x17120f
-    }),
-
-
-    spider: new THREE.MeshStandardMaterial({
-        color: 0x858b91,
-        roughness: 0.9
-    })
-};
-
-
-function makeMesh(geometry, material, parent, x, y, z) {
-    const mesh = new THREE.Mesh(geometry, material);
-
-
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-
-
-    parent.add(mesh);
-    return mesh;
-}
-
-
-function makeBox(parent, material, position, size, bevel = false) {
-    const geometry = new THREE.BoxGeometry(
-        size[0], size[1], size[2]
-    );
-
-
-    return makeMesh(
-        geometry,
-        material,
-        parent,
-        position[0],
-        position[1],
-        position[2]
-    );
-}
-
-
-function makeCapsule(parent, material, radius, length, x, y, z) {
-    return makeMesh(
-        new THREE.CapsuleGeometry(radius, length, 5, 12),
-        material,
-        parent,
-        x, y, z
-    );
-}
-
-
-function makeSegment(parent, material, start, end, radius) {
-    const a = new THREE.Vector3(...start);
-    const b = new THREE.Vector3(...end);
-    const direction = new THREE.Vector3().subVectors(b, a);
-
-
-    const mesh = makeMesh(
-        new THREE.CylinderGeometry(
-            radius,
-            radius,
-            direction.length(),
-            7
-        ),
-        material,
-        parent,
-        ...(a.clone().add(b).multiplyScalar(0.5).toArray())
-    );
-
-
-    mesh.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        direction.normalize()
-    );
-
-
-    return mesh;
-}
-
-
-// MAIN BODY
 const torso = new THREE.Group();
 visual.add(torso);
 
 
-// Black shirt underneath the hoodie
-makeCapsule(
+// Main torso: smooth, slightly tapered silhouette
+ellipsoid(
+    torso, materials.hoodie,
+    [0, 1.13, 0],
+    [0.345, 0.47, 0.235]
+);
+
+
+// Chest and shoulder shape
+ellipsoid(
+    torso, materials.hoodie,
+    [0, 1.36, 0],
+    [0.355, 0.22, 0.23]
+);
+
+
+// Black shirt underneath
+ellipsoid(
     torso, materials.shirt,
-    0.285, 0.40,
-    0, 1.12, 0
+    [0, 1.15, -0.218],
+    [0.215, 0.31, 0.045]
 );
 
 
-// Grey hoodie body
-makeCapsule(
-    torso, materials.hoodie,
-    0.34, 0.40,
-    0, 1.12, 0.015
-);
-
-
-// Hoodie front opening and panels
-makeBox(
-    torso, materials.hoodie,
-    [-0.235, 1.12, -0.17],
-    [0.17, 0.59, 0.10]
-);
-
-
-makeBox(
-    torso, materials.hoodie,
-    [0.235, 1.12, -0.17],
-    [0.17, 0.59, 0.10]
-);
-
-
-// Dark hood behind the neck
-makeMesh(
-    new THREE.SphereGeometry(0.27, 16, 12),
-    materials.hoodieDark,
-    torso,
-    0, 1.48, 0.16
-);
-
-
-// Hoodie zipper
-makeBox(
+// Hood behind neck
+ellipsoid(
     torso, materials.hoodieDark,
-    [0, 1.12, -0.235],
-    [0.025, 0.56, 0.018]
+    [0, 1.49, 0.13],
+    [0.28, 0.25, 0.13]
+);
+
+
+// Hoodie front panels
+ellipsoid(
+    torso, materials.hoodieLight,
+    [-0.19, 1.14, -0.183],
+    [0.15, 0.36, 0.075]
+);
+
+
+ellipsoid(
+    torso, materials.hoodie,
+    [0.19, 1.14, -0.183],
+    [0.15, 0.36, 0.075]
+);
+
+
+// Zipper
+segment(
+    torso, materials.zipper,
+    [0, 1.43, -0.263],
+    [0, 0.85, -0.22],
+    0.009
+);
+
+
+// Zipper pull
+ellipsoid(
+    torso, materials.zipper,
+    [0, 1.42, -0.27],
+    [0.018, 0.035, 0.012],
+    12
 );
 
 
 // Hoodie drawstrings
 for (const side of [-1, 1]) {
-    makeSegment(
+    segment(
         torso,
         materials.hoodieDark,
-        [side * 0.075, 1.40, -0.245],
-        [side * 0.085, 1.23, -0.25],
-        0.012
+        [side * 0.07, 1.42, -0.245],
+        [side * 0.09, 1.20, -0.26],
+        0.009
     );
 }
 
 
-// SPIDER LOGO ON SHIRT
-const spiderBody = makeMesh(
-    new THREE.SphereGeometry(0.035, 10, 8),
-    materials.spider,
-    torso,
-    0, 1.14, -0.255
+// Hoodie front pocket
+ellipsoid(
+    torso, materials.hoodieDark,
+    [0, 0.94, -0.212],
+    [0.205, 0.085, 0.035]
 );
 
 
-makeMesh(
-    new THREE.SphereGeometry(0.025, 10, 8),
-    materials.spider,
-    torso,
-    0, 1.195, -0.258
+// Pocket top seam
+segment(
+    torso, materials.hoodieLight,
+    [-0.16, 1.01, -0.246],
+    [0.16, 1.01, -0.246],
+    0.006
 );
 
 
-for (let i = 0; i < 4; i++) {
-    const side = i < 2 ? -1 : 1;
-    const row = i % 2;
+// ==========================================
+// SPIDER GRAPHIC
+// ==========================================
 
 
-    const startY = 1.16 - row * 0.035;
-    const endY = startY + (row === 0 ? 0.035 : -0.035);
+ellipsoid(
+    torso, materials.spider,
+    [0, 1.15, -0.267],
+    [0.035, 0.055, 0.012],
+    16
+);
 
 
-    makeSegment(
-        torso,
-        materials.spider,
-        [0, startY, -0.26],
-        [side * 0.10, endY, -0.26],
-        0.009
-    );
+ellipsoid(
+    torso, materials.spider,
+    [0, 1.21, -0.265],
+    [0.024, 0.025, 0.012],
+    16
+);
 
 
-    makeSegment(
-        torso,
-        materials.spider,
-        [side * 0.10, endY, -0.26],
-        [side * 0.13, endY + (row === 0 ? 0.035 : -0.035), -0.26],
-        0.009
-    );
+for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+        const y = 1.20 - i * 0.035;
+        const spread = 0.07 + (i % 2) * 0.025;
+
+
+        segment(
+            torso,
+            materials.spider,
+            [side * 0.015, y, -0.27],
+            [side * spread, y + 0.025, -0.27],
+            0.006
+        );
+
+
+        segment(
+            torso,
+            materials.spider,
+            [side * spread, y + 0.025, -0.27],
+            [side * (spread + 0.025), y - 0.015, -0.27],
+            0.006
+        );
+    }
 }
 
 
@@ -412,117 +486,212 @@ for (let i = 0; i < 4; i++) {
 
 
 const head = new THREE.Group();
-head.position.set(0, 1.57, 0);
+head.position.set(0, 1.61, 0);
 visual.add(head);
 
 
 // Neck
-makeCapsule(
+capsule(
     head, materials.skin,
-    0.105, 0.12,
-    0, -0.13, 0
+    0.105, 0.15,
+    [0, -0.22, 0]
 );
 
 
-// Head
-makeMesh(
-    new THREE.SphereGeometry(0.225, 24, 20),
-    materials.skin,
-    head,
-    0, 0, 0
+// Head shape
+ellipsoid(
+    head, materials.skin,
+    [0, 0, 0],
+    [0.205, 0.255, 0.19]
 );
+
+
+// Jaw
+ellipsoid(
+    head, materials.skin,
+    [0, -0.115, -0.015],
+    [0.17, 0.12, 0.17]
+);
+
+
+// Cheeks
+for (const side of [-1, 1]) {
+    ellipsoid(
+        head, materials.skinLight,
+        [side * 0.12, -0.045, -0.13],
+        [0.07, 0.065, 0.045],
+        20
+    );
+}
 
 
 // Ears
 for (const side of [-1, 1]) {
-    makeMesh(
-        new THREE.SphereGeometry(0.065, 12, 10),
-        materials.skin,
-        head,
-        side * 0.215, 0, 0
+    ellipsoid(
+        head, materials.skin,
+        [side * 0.203, 0.005, 0],
+        [0.055, 0.085, 0.065],
+        20
+    );
+
+
+    ellipsoid(
+        head, materials.skinDark,
+        [side * 0.224, 0.005, -0.008],
+        [0.018, 0.045, 0.025],
+        16
     );
 }
 
 
-// Face details: forward direction is -Z
+// Eyes
 for (const side of [-1, 1]) {
-    makeMesh(
-        new THREE.SphereGeometry(0.023, 10, 8),
-        materials.white,
-        head,
-        side * 0.082, 0.035, -0.202
+    ellipsoid(
+        head, materials.white,
+        [side * 0.078, 0.035, -0.171],
+        [0.047, 0.032, 0.023],
+        20
     );
 
 
-    makeMesh(
-        new THREE.SphereGeometry(0.012, 10, 8),
-        materials.eye,
+    ellipsoid(
+        head, materials.eye,
+        [side * 0.078, 0.033, -0.193],
+        [0.018, 0.025, 0.012],
+        16
+    );
+
+
+    // Eye highlights
+    ellipsoid(
+        head, materials.white,
+        [side * 0.071, 0.045, -0.205],
+        [0.007, 0.009, 0.005],
+        10
+    );
+
+
+    // Eyebrows
+    segment(
         head,
-        side * 0.082, 0.035, -0.222
+        materials.eyebrow,
+        [side * 0.13, 0.095, -0.17],
+        [side * 0.045, 0.105, -0.18],
+        0.012
     );
 }
 
 
-// Nose
-makeMesh(
-    new THREE.SphereGeometry(0.035, 12, 10),
-    materials.skin,
-    head,
-    0, -0.025, -0.218
+// Nose bridge
+ellipsoid(
+    head, materials.skinLight,
+    [0, -0.005, -0.18],
+    [0.035, 0.065, 0.045],
+    20
+);
+
+
+// Nose tip
+ellipsoid(
+    head, materials.skin,
+    [0, -0.052, -0.205],
+    [0.04, 0.025, 0.035],
+    20
 );
 
 
 // Mouth
-makeSegment(
-    head,
-    materials.hairLight,
-    [-0.045, -0.095, -0.202],
-    [0.045, -0.095, -0.202],
+segment(
+    head, materials.mouth,
+    [-0.047, -0.135, -0.173],
+    [0.047, -0.135, -0.173],
     0.008
 );
 
 
+// Lower lip
+ellipsoid(
+    head, materials.skinLight,
+    [0, -0.151, -0.174],
+    [0.032, 0.009, 0.008],
+    16
+);
+
+
 // ==========================================
-// CURLY DARK HAIR
+// CURLY HAIR
 // ==========================================
 
 
 // Main hair cap
-makeMesh(
-    new THREE.SphereGeometry(0.235, 20, 16),
-    materials.hair,
-    head,
-    0, 0.105, 0.025
+ellipsoid(
+    head, materials.hair,
+    [0, 0.13, 0.025],
+    [0.225, 0.15, 0.20]
 );
 
 
-// Individual curls
-for (let i = 0; i < 24; i++) {
+// Hairline across forehead
+ellipsoid(
+    head, materials.hair,
+    [0, 0.10, -0.12],
+    [0.205, 0.09, 0.10]
+);
+
+
+// Curly hair: varied sizes and positions
+for (let i = 0; i < 48; i++) {
     const angle = i * 2.399;
-    const radius = 0.08 + (i % 4) * 0.027;
+    const radius = 0.055 + (i % 5) * 0.027;
 
 
     const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
+    const z = Math.sin(angle) * radius * 0.75;
 
 
-    const y = 0.15 + (i % 3) * 0.025;
+    const y = 0.16 + (i % 4) * 0.025;
 
 
-    makeMesh(
-        new THREE.SphereGeometry(
-            0.055 + (i % 3) * 0.008,
-            10, 8
-        ),
-        i % 4 === 0 ? materials.hairLight : materials.hair,
-        head,
-        x, y, z
+    const curlSize = 0.035 + (i % 3) * 0.008;
+
+
+    const material =
+        i % 7 === 0
+            ? materials.hairHighlight
+            : (i % 3 === 0
+                ? materials.hairLight
+                : materials.hair);
+
+
+    ellipsoid(
+        head, material,
+        [x, y, z],
+        [curlSize, curlSize * 0.9, curlSize],
+        14
     );
 }
 
 
+// Side curls
+for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+        ellipsoid(
+            head,
+            i % 2 === 0
+                ? materials.hair
+                : materials.hairLight,
+            [side * (0.18 + (i % 2) * 0.015),
+             0.10 - i * 0.035,
+             -0.015 + i * 0.035],
+            [0.045, 0.05, 0.05],
+            14
+        );
+    }
+}
+
+
 // ==========================================
-// ARMS
+// ARMS AND HANDS
 // ==========================================
 
 
@@ -531,61 +700,99 @@ const arms = {};
 
 for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-
-
-    arm.position.set(side * 0.39, 1.38, 0);
+    arm.position.set(side * 0.36, 1.37, 0);
     visual.add(arm);
 
 
-    // Upper sleeve
-    makeCapsule(
+    // Shoulder
+    ellipsoid(
         arm, materials.hoodie,
-        0.115, 0.29,
-        0, -0.20, 0
+        [0, -0.045, 0],
+        [0.145, 0.15, 0.15]
     );
 
 
-    // Elbow
+    // Upper sleeve
+    capsule(
+        arm, materials.hoodie,
+        0.105, 0.28,
+        [0, -0.20, 0]
+    );
+
+
+    // Elbow pivot
     const elbow = new THREE.Group();
-    elbow.position.set(0, -0.40, 0);
+    elbow.position.set(0, -0.39, 0);
     arm.add(elbow);
 
 
-    // Forearm sleeve
-    makeCapsule(
+    ellipsoid(
         elbow, materials.hoodie,
-        0.095, 0.27,
-        0, -0.18, 0
+        [0, 0, 0],
+        [0.105, 0.11, 0.11]
+    );
+
+
+    // Forearm
+    capsule(
+        elbow, materials.hoodie,
+        0.09, 0.26,
+        [0, -0.16, 0]
     );
 
 
     // Cuff
-    makeMesh(
-        new THREE.CylinderGeometry(0.098, 0.098, 0.07, 12),
-        materials.hoodieDark,
-        elbow,
-        0, -0.34, 0
+    capsule(
+        elbow, materials.hoodieDark,
+        0.093, 0.035,
+        [0, -0.33, 0]
     );
 
 
-    // Hand
-    makeMesh(
-        new THREE.SphereGeometry(0.09, 12, 10),
-        materials.skin,
-        elbow,
-        0, -0.44, -0.01
+    // Wrist
+    capsule(
+        elbow, materials.skin,
+        0.064, 0.08,
+        [0, -0.39, -0.005]
     );
 
 
-    arms[side] = {
-        shoulder: arm,
-        elbow
-    };
+    // Palm
+    ellipsoid(
+        elbow, materials.skin,
+        [0, -0.46, -0.015],
+        [0.075, 0.085, 0.045]
+    );
+
+
+    // Fingers
+    for (let finger = 0; finger < 4; finger++) {
+        const fx = (finger - 1.5) * 0.033;
+
+
+        capsule(
+            elbow, materials.skin,
+            0.014, 0.055,
+            [fx, -0.525, -0.025]
+        );
+    }
+
+
+    // Thumb
+    capsule(
+        elbow, materials.skin,
+        0.018, 0.045,
+        [side * 0.075, -0.46, -0.015],
+        [0, 0, side * -0.8]
+    );
+
+
+    arms[side] = { shoulder: arm, elbow };
 }
 
 
 // ==========================================
-// LEGS
+// LEGS AND SHOES
 // ==========================================
 
 
@@ -594,55 +801,89 @@ const legs = {};
 
 for (const side of [-1, 1]) {
     const leg = new THREE.Group();
-
-
     leg.position.set(side * 0.17, 0.83, 0);
     visual.add(leg);
 
 
-    // Upper pants leg
-    makeCapsule(
+    // Hip connection
+    ellipsoid(
         leg, materials.pants,
-        0.125, 0.34,
-        0, -0.20, 0
+        [0, -0.045, 0],
+        [0.14, 0.17, 0.15]
     );
 
 
-    // Knee and lower leg
+    // Upper leg
+    capsule(
+        leg, materials.pants,
+        0.115, 0.32,
+        [0, -0.20, 0]
+    );
+
+
+    // Knee pivot
     const knee = new THREE.Group();
-    knee.position.set(0, -0.40, 0);
+    knee.position.set(0, -0.39, 0);
     leg.add(knee);
 
 
-    makeCapsule(
+    ellipsoid(
+        knee, materials.pantsLight,
+        [0, 0, -0.015],
+        [0.112, 0.12, 0.12]
+    );
+
+
+    // Lower leg
+    capsule(
         knee, materials.pants,
-        0.105, 0.31,
-        0, -0.19, 0
+        0.10, 0.30,
+        [0, -0.18, 0]
     );
 
 
-    // Shoe
-    makeMesh(
-        new THREE.BoxGeometry(0.22, 0.13, 0.36),
-        materials.shoes,
-        knee,
-        0, -0.405, -0.085
+    // Ankle
+    capsule(
+        knee, materials.pants,
+        0.085, 0.09,
+        [0, -0.35, -0.015]
     );
 
 
-    // Shoe sole
-    makeMesh(
-        new THREE.BoxGeometry(0.225, 0.035, 0.37),
-        materials.white,
-        knee,
-        0, -0.465, -0.085
+    // Shoe body
+    ellipsoid(
+        knee, materials.shoes,
+        [0, -0.425, -0.075],
+        [0.12, 0.075, 0.19]
     );
 
 
-    legs[side] = {
-        hip: leg,
-        knee
-    };
+    // Shoe toe
+    ellipsoid(
+        knee, materials.shoes,
+        [0, -0.44, -0.19],
+        [0.115, 0.065, 0.105]
+    );
+
+
+    // White sole
+    ellipsoid(
+        knee, materials.sole,
+        [0, -0.482, -0.09],
+        [0.125, 0.022, 0.20]
+    );
+
+
+    // Shoe stripe
+    segment(
+        knee, materials.white,
+        [-0.055, -0.40, -0.13],
+        [0.055, -0.40, -0.13],
+        0.008
+    );
+
+
+    legs[side] = { hip: leg, knee };
 }
 
 
@@ -722,12 +963,7 @@ document.addEventListener('keydown', function (event) {
 
 
     if (event.code === 'Space' && !event.repeat) {
-        if (isFlying) {
-            return;
-        }
-
-
-        if (isGrounded) {
+        if (!isFlying && isGrounded) {
             verticalVelocity = jumpStrength;
             isGrounded = false;
         }
@@ -742,6 +978,8 @@ document.addEventListener('keydown', function (event) {
         if (isFlying) {
             verticalVelocity = 0;
             isGrounded = false;
+        } else {
+            verticalVelocity = 0;
         }
     }
 });
@@ -796,17 +1034,13 @@ function updateCamera() {
         Math.sin(cameraPitch) * cameraDistance;
 
 
-    camera.position.lerp(
-        desiredCameraPosition, 0.14
-    );
-
-
+    camera.position.lerp(desiredCameraPosition, 0.14);
     camera.lookAt(cameraTarget);
 }
 
 
 // ==========================================
-// CHUCKLE NUTS ANIMATION SYSTEM
+// ANIMATION SYSTEM
 // ==========================================
 
 
@@ -825,60 +1059,56 @@ function updateCharacterAnimation(delta) {
     const isMoving = currentSpeed > 0.2;
 
 
-    let targetArmSwing = 0;
-    let targetLegSwing = 0;
-    let targetBodyBounce = 0;
-    let targetBodyLean = 0;
+    let armSwing = 0;
+    let legSwing = 0;
+    let bounce = 0;
+    let lean = 0;
 
 
     // IDLE
     if (!isMoving && isGrounded && !isFlying) {
-        targetArmSwing = 0.025;
-        targetBodyBounce = Math.sin(animationTime * 2) * 0.012;
+        bounce = Math.sin(animationTime * 2) * 0.012;
+        armSwing = 0.025;
     }
 
 
-    // WALKING
+    // WALK
     if (isMoving && currentSpeed <= walkSpeed + 0.5) {
-        targetArmSwing = 0.45;
-        targetLegSwing = 0.50;
-        targetBodyBounce = Math.abs(
-            Math.sin(animationTime * 8)
-        ) * 0.025;
-        targetBodyLean = 0.04;
+        armSwing = 0.45;
+        legSwing = 0.50;
+        bounce = Math.abs(Math.sin(animationTime * 8)) * 0.025;
+        lean = 0.04;
     }
 
 
-    // RUNNING
+    // RUN
     if (isMoving && currentSpeed > walkSpeed + 0.5) {
-        targetArmSwing = 0.85;
-        targetLegSwing = 0.95;
-        targetBodyBounce = Math.abs(
-            Math.sin(animationTime * 11)
-        ) * 0.055;
-        targetBodyLean = 0.12;
+        armSwing = 0.85;
+        legSwing = 0.95;
+        bounce = Math.abs(Math.sin(animationTime * 11)) * 0.055;
+        lean = 0.12;
     }
 
 
-    // JUMPING
+    // JUMP
     if (!isGrounded && !isFlying) {
-        targetArmSwing = -0.8;
-        targetLegSwing = 0.25;
-        targetBodyLean = -0.08;
+        armSwing = -0.8;
+        legSwing = 0.25;
+        lean = -0.08;
     }
 
 
-    // FLYING
+    // FLY
     if (isFlying) {
-        targetArmSwing = -0.65;
-        targetLegSwing = 0.20;
-        targetBodyLean = -0.15;
+        armSwing = -0.65;
+        legSwing = 0.20;
+        lean = -0.15;
     }
 
 
-    const wave = Math.sin(animationTime * (
-        currentSpeed > walkSpeed + 0.5 ? 11 : 8
-    ));
+    const wave = Math.sin(
+        animationTime * (currentSpeed > walkSpeed + 0.5 ? 11 : 8)
+    );
 
 
     for (const side of [-1, 1]) {
@@ -888,47 +1118,38 @@ function updateCharacterAnimation(delta) {
 
         const armTarget = isFlying
             ? -0.65
-            : targetArmSwing * wave * side;
+            : armSwing * wave * side;
 
 
         arm.shoulder.rotation.x = THREE.MathUtils.damp(
-            arm.shoulder.rotation.x,
-            armTarget,
-            10,
-            delta
+            arm.shoulder.rotation.x, armTarget, 10, delta
         );
 
 
         arm.shoulder.rotation.z = THREE.MathUtils.damp(
             arm.shoulder.rotation.z,
             side * (isFlying ? 0.85 : 0.04),
-            8,
-            delta
+            8, delta
         );
 
 
-        const elbowTarget = isFlying ? -0.1 :
-            (isMoving ? -0.25 : -0.05);
+        const elbowTarget = isFlying
+            ? -0.1
+            : (isMoving ? -0.25 : -0.05);
 
 
         arm.elbow.rotation.x = THREE.MathUtils.damp(
-            arm.elbow.rotation.x,
-            elbowTarget,
-            8,
-            delta
+            arm.elbow.rotation.x, elbowTarget, 8, delta
         );
 
 
         const legTarget = isFlying
             ? -0.25
-            : targetLegSwing * wave * side;
+            : legSwing * wave * side;
 
 
         leg.hip.rotation.x = THREE.MathUtils.damp(
-            leg.hip.rotation.x,
-            legTarget,
-            10,
-            delta
+            leg.hip.rotation.x, legTarget, 10, delta
         );
 
 
@@ -938,40 +1159,30 @@ function updateCharacterAnimation(delta) {
 
 
         leg.knee.rotation.x = THREE.MathUtils.damp(
-            leg.knee.rotation.x,
-            kneeTarget,
-            10,
-            delta
+            leg.knee.rotation.x, kneeTarget, 10, delta
         );
     }
 
 
-    // Body movement
+    // BODY
     torso.position.y = THREE.MathUtils.damp(
-        torso.position.y,
-        targetBodyBounce,
-        8,
-        delta
+        torso.position.y, bounce, 8, delta
     );
 
 
     torso.rotation.x = THREE.MathUtils.damp(
-        torso.rotation.x,
-        targetBodyLean,
-        8,
-        delta
+        torso.rotation.x, lean, 8, delta
     );
 
 
+    // HEAD
     head.rotation.x = THREE.MathUtils.damp(
         head.rotation.x,
         isFlying ? -0.12 : 0,
-        6,
-        delta
+        6, delta
     );
 
 
-    // Slight natural idle head movement
     if (!isMoving && isGrounded && !isFlying) {
         head.rotation.y = Math.sin(animationTime * 0.8) * 0.025;
     } else {
@@ -1012,8 +1223,7 @@ function update() {
     if (keys['KeyD']) moveSideways += 1;
 
 
-    const moving =
-        moveForward !== 0 || moveSideways !== 0;
+    const moving = moveForward !== 0 || moveSideways !== 0;
 
 
     if (moving) {
@@ -1063,33 +1273,27 @@ function update() {
 
 
         currentSpeed = THREE.MathUtils.damp(
-            currentSpeed,
-            targetSpeed,
-            8,
-            delta
+            currentSpeed, targetSpeed, 8, delta
         );
 
 
         player.position.addScaledVector(
-            movementDirection,
-            currentSpeed * delta
+            movementDirection, currentSpeed * delta
         );
 
 
         const targetRotation = Math.atan2(
-            -movementDirection.x,
-            -movementDirection.z
+            -movementDirection.x, -movementDirection.z
         );
 
 
-        let angleDifference = Math.atan2(
+        const angleDifference = Math.atan2(
             Math.sin(targetRotation - player.rotation.y),
             Math.cos(targetRotation - player.rotation.y)
         );
 
 
-        player.rotation.y += angleDifference *
-            Math.min(1, delta * 12);
+        player.rotation.y += angleDifference * Math.min(1, delta * 12);
 
 
     } else {
@@ -1105,17 +1309,12 @@ function update() {
             );
 
 
-            player.rotation.y += angleDifference *
-                Math.min(1, delta * 5);
+            player.rotation.y += angleDifference * Math.min(1, delta * 5);
         }
     }
 
 
-    // ======================================
-    // JUMPING, GRAVITY AND FLYING
-    // ======================================
-
-
+    // JUMPING AND FLYING
     if (isFlying) {
         const verticalInput =
             (keys['Space'] ? 1 : 0) -
@@ -1123,10 +1322,7 @@ function update() {
 
 
         verticalVelocity = THREE.MathUtils.damp(
-            verticalVelocity,
-            verticalInput * 5,
-            8,
-            delta
+            verticalVelocity, verticalInput * 5, 8, delta
         );
 
 
@@ -1151,19 +1347,8 @@ function update() {
     }
 
 
-    // ======================================
-    // ANIMATIONS
-    // ======================================
-
-
     updateCharacterAnimation(delta);
-
-
-    // CAMERA
     updateCamera();
-
-
-    // RENDER
     renderer.render(scene, camera);
 }
 
@@ -1178,10 +1363,7 @@ window.addEventListener('resize', function () {
     camera.updateProjectionMatrix();
 
 
-    renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
+    renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
 
@@ -1190,7 +1372,7 @@ window.addEventListener('resize', function () {
 // ==========================================
 
 
-console.log('THE TRAGIC 3 - CUSTOM CHUCKLE NUTS LOADED');
+console.log('THE TRAGIC 3 - CHUCKLE NUTS COMIC EDITION LOADED');
 
 
 update();
