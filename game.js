@@ -2,26 +2,25 @@ import * as THREE from 'three';
 
 // ============================================================
 // THE TRAGIC 3
-// GIANT FUTURISTIC-MEDIEVAL BATTLE ARENA
-// CHUCKLE NUTS - SUPERHERO EDITION
+// CHUCKLE NUTS - REBUILT CHARACTER EDITION
+// FUTURISTIC MEDIEVAL BATTLE ARENA
 // ============================================================
 
 
 // ============================================================
-// 1. BASIC SETTINGS
+// 1. GAME SETUP
 // ============================================================
 
 const ARENA_SIZE = 420;
-const ARENA_HALF = ARENA_SIZE / 2;
 const ARENA_LIMIT = 198;
 const ROOF_HEIGHT = 48;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101a2b);
-scene.fog = new THREE.Fog(0x101a2b, 170, 550);
+scene.fog = new THREE.Fog(0x101a2b, 170, 540);
 
 const camera = new THREE.PerspectiveCamera(
-75,
+70,
 window.innerWidth / window.innerHeight,
 0.1,
 1000
@@ -47,33 +46,28 @@ document.body.appendChild(renderer.domElement);
 // 2. LIGHTING
 // ============================================================
 
-scene.add(new THREE.HemisphereLight(
-0x9fc9ff,
-0x202033,
-2.0
-));
+scene.add(new THREE.HemisphereLight(0xa9caff, 0x252033, 2.1));
 
-const sunlight = new THREE.DirectionalLight(0xffe2b0, 3.0);
-sunlight.position.set(-100, 160, 80);
-sunlight.castShadow = true;
-sunlight.shadow.mapSize.set(4096, 4096);
-sunlight.shadow.camera.left = -250;
-sunlight.shadow.camera.right = 250;
-sunlight.shadow.camera.top = 250;
-sunlight.shadow.camera.bottom = -250;
-sunlight.shadow.camera.near = 1;
-sunlight.shadow.camera.far = 500;
-scene.add(sunlight);
+const sun = new THREE.DirectionalLight(0xffe4bd, 2.7);
+sun.position.set(-100, 160, 80);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -240;
+sun.shadow.camera.right = 240;
+sun.shadow.camera.top = 240;
+sun.shadow.camera.bottom = -240;
+sun.shadow.camera.far = 500;
+scene.add(sun);
 
-const blueLight = new THREE.PointLight(0x168bff, 180, 180);
-blueLight.position.set(0, 28, 0);
+const blueLight = new THREE.PointLight(0x087dff, 150, 180);
+blueLight.position.set(0, 25, 0);
 scene.add(blueLight);
 
-const purpleLight = new THREE.PointLight(0x9b38ff, 130, 150);
+const purpleLight = new THREE.PointLight(0x8b35ff, 110, 160);
 purpleLight.position.set(-100, 20, -100);
 scene.add(purpleLight);
 
-const cyanLight = new THREE.PointLight(0x00eaff, 130, 150);
+const cyanLight = new THREE.PointLight(0x00dfff, 110, 160);
 cyanLight.position.set(100, 20, 100);
 scene.add(cyanLight);
 
@@ -82,27 +76,27 @@ scene.add(cyanLight);
 // 3. MATERIALS
 // ============================================================
 
-const materials = {
+const mat = {
 stone: new THREE.MeshStandardMaterial({
-color: 0x555c70,
-roughness: 0.85
+color: 0x555d70,
+roughness: 0.9
 }),
 
 darkStone: new THREE.MeshStandardMaterial({
 color: 0x252b3c,
-roughness: 0.8
+roughness: 0.85
 }),
 
 metal: new THREE.MeshStandardMaterial({
-color: 0x7d8799,
-metalness: 0.8,
-roughness: 0.3
+color: 0x78869a,
+metalness: 0.75,
+roughness: 0.35
 }),
 
 darkMetal: new THREE.MeshStandardMaterial({
 color: 0x171d2b,
-metalness: 0.8,
-roughness: 0.35
+metalness: 0.7,
+roughness: 0.4
 }),
 
 gold: new THREE.MeshStandardMaterial({
@@ -114,7 +108,7 @@ roughness: 0.3
 blue: new THREE.MeshStandardMaterial({
 color: 0x087dff,
 emissive: 0x004cff,
-emissiveIntensity: 1.2
+emissiveIntensity: 1.4
 }),
 
 cyan: new THREE.MeshStandardMaterial({
@@ -126,24 +120,23 @@ emissiveIntensity: 2
 purple: new THREE.MeshStandardMaterial({
 color: 0x812dff,
 emissive: 0x5700ff,
-emissiveIntensity: 1.6
+emissiveIntensity: 1.5
 }),
 
 red: new THREE.MeshStandardMaterial({
-color: 0xc51d30,
-emissive: 0x4b0000,
-emissiveIntensity: 0.4
+color: 0xb71928,
+roughness: 0.7
 }),
 
 black: new THREE.MeshStandardMaterial({
-color: 0x101116,
+color: 0x111318,
 roughness: 0.9
 })
 };
 
 
 // ============================================================
-// 4. HELPER FUNCTIONS
+// 4. WORLD HELPERS AND COLLISIONS
 // ============================================================
 
 const worldColliders = [];
@@ -159,70 +152,40 @@ maxZ: z + depth / 2
 });
 }
 
-function box(
+function makeBox(
 x, y, z,
 width, height, depth,
 material,
 collision = false
 ) {
-const geometry = new THREE.BoxGeometry(
-width,
-height,
-depth
+const object = new THREE.Mesh(
+new THREE.BoxGeometry(width, height, depth),
+material
 );
-
-const object = new THREE.Mesh(geometry, material);
 
 object.position.set(x, y, z);
 object.castShadow = true;
 object.receiveShadow = true;
-
 scene.add(object);
 
 if (collision) {
-addCollider(
-x, y, z,
-width, height, depth
-);
+addCollider(x, y, z, width, height, depth);
 }
 
 return object;
 }
 
-function cylinder(
+function makeCylinder(
 x, y, z,
 radiusTop, radiusBottom,
 height, material,
-segments = 12
-) {
-const geometry = new THREE.CylinderGeometry(
-radiusTop,
-radiusBottom,
-height,
-segments
-);
-
-const object = new THREE.Mesh(geometry, material);
-
-object.position.set(x, y, z);
-object.castShadow = true;
-object.receiveShadow = true;
-
-scene.add(object);
-
-return object;
-}
-
-function sphere(
-x, y, z,
-radius,
-material,
 segments = 16
 ) {
 const object = new THREE.Mesh(
-new THREE.SphereGeometry(
-radius,
-segments,
+new THREE.CylinderGeometry(
+radiusTop,
+radiusBottom,
+height,
 segments
 ),
 material
@@ -231,65 +194,51 @@ material
 object.position.set(x, y, z);
 object.castShadow = true;
 object.receiveShadow = true;
-
 scene.add(object);
 
 return object;
 }
 
-function glowBar(x, y, z, width, height, depth, material) {
-return box(
-x, y, z,
-width, height, depth,
-material,
-false
+function makeSphere(x, y, z, radius, material) {
+const object = new THREE.Mesh(
+new THREE.SphereGeometry(radius, 20, 16),
+material
 );
+
+object.position.set(x, y, z);
+object.castShadow = true;
+object.receiveShadow = true;
+scene.add(object);
+
+return object;
 }
 
 
 // ============================================================
-// 5. BATTLE ARENA FLOOR
+// 5. ARENA FLOOR
 // ============================================================
 
-box(
+makeBox(
 0, -1, 0,
 ARENA_SIZE, 2, ARENA_SIZE,
-materials.darkStone,
-false
+mat.darkStone
 );
 
-const tileSize = 20;
-
-for (let x = -200; x <= 200; x += tileSize) {
-for (let z = -200; z <= 200; z += tileSize) {
-const tile = box(
-x,
-0.05,
-z,
-tileSize - 0.3,
-0.15,
-tileSize - 0.3,
-((x / tileSize + z / tileSize) % 2 === 0)
-? materials.stone
-: materials.darkStone,
-false
+for (let x = -200; x <= 200; x += 20) {
+for (let z = -200; z <= 200; z += 20) {
+makeBox(
+x, 0.05, z,
+19.7, 0.15, 19.7,
+((x + z) / 20) % 2 === 0
+? mat.stone
+: mat.darkStone
 );
 }
 }
 
-// Blue grid lines
 for (let i = -200; i <= 200; i += 20) {
-glowBar(
-i, 0.16, 0,
-0.12, 0.08, ARENA_SIZE,
-materials.blue
-);
-
-glowBar(
-0, 0.16, i,
-ARENA_SIZE, 0.08, 0.12,
-materials.blue
-);
+makeBox(i, 0.16, 0, 0.12, 0.08, 400, mat.blue);
+makeBox(0, 0.16, i, 400, 0.08, 0.12, mat.blue);
 }
 
 
@@ -297,188 +246,96 @@ materials.blue
 // 6. CENTRAL BATTLE PLATFORM
 // ============================================================
 
-cylinder(
-0, 0.5, 0,
-48, 48,
-1,
-materials.darkMetal,
-64
-);
+makeCylinder(0, 0.5, 0, 48, 48, 1, mat.darkMetal, 64);
+makeCylinder(0, 1.1, 0, 40, 40, 0.5, mat.stone, 64);
+makeCylinder(0, 1.45, 0, 32, 32, 0.2, mat.gold, 64);
+makeCylinder(0, 1.6, 0, 29, 29, 0.2, mat.darkStone, 64);
 
-cylinder(
-0, 1.1, 0,
-40, 40,
-0.5,
-materials.stone,
-64
-);
-
-cylinder(
-0, 1.45, 0,
-32, 32,
-0.2,
-materials.gold,
-64
-);
-
-cylinder(
-0, 1.6, 0,
-29, 29,
-0.2,
-materials.darkStone,
-64
-);
-
-// Central glowing rings
-for (let radius = 24; radius >= 12; radius -= 6) {
+for (const radius of [24, 18, 12]) {
 const ring = new THREE.Mesh(
 new THREE.TorusGeometry(radius, 0.18, 8, 100),
-materials.cyan
+mat.cyan
 );
 
 ring.rotation.x = Math.PI / 2;
 ring.position.y = 1.8;
-
 scene.add(ring);
 }
 
-// Central energy pillar
-cylinder(
-0, 8, 0,
-1.4, 1.4,
-13,
-materials.cyan,
-16
-);
-
-sphere(0, 15, 0, 2.5, materials.blue);
+makeCylinder(0, 8, 0, 1.4, 1.4, 13, mat.cyan);
+makeSphere(0, 15, 0, 2.5, mat.blue);
 
 
 // ============================================================
 // 7. CENTRAL COLOSSEUM
 // ============================================================
 
-const colosseumRadius = 62;
-
 for (let i = 0; i < 24; i++) {
-const angle = (i / 24) * Math.PI * 2;
+const angle = i / 24 * Math.PI * 2;
+const x = Math.cos(angle) * 62;
+const z = Math.sin(angle) * 62;
 
-const x = Math.cos(angle) * colosseumRadius;
-const z = Math.sin(angle) * colosseumRadius;
-
-const pillar = box(
-x, 10, z,
-5, 20, 5,
-materials.stone,
-true
-);
-
-pillar.rotation.y = -angle;
-
-cylinder(
-x, 20.5, z,
-3.2, 3.2,
-1,
-materials.gold
-);
-
-glowBar(
-x, 12, z,
-5.2, 0.35, 5.2,
-materials.cyan
-);
+makeBox(x, 10, z, 5, 20, 5, mat.stone, true);
+makeBox(x, 21, z, 6, 1, 6, mat.gold);
+makeBox(x, 12, z, 5.2, 0.3, 5.2, mat.cyan);
 }
 
-// Upper circular wall
-const wall = new THREE.Mesh(
-new THREE.CylinderGeometry(
-68, 68, 5, 64, 1, true
-),
-materials.darkStone
+const colosseumWall = new THREE.Mesh(
+new THREE.CylinderGeometry(68, 68, 5, 64, 1, true),
+mat.darkStone
 );
 
-wall.position.y = 22;
-scene.add(wall);
+colosseumWall.position.y = 22;
+scene.add(colosseumWall);
 
-// Upper rim
-const upperRing = new THREE.Mesh(
+const colosseumRing = new THREE.Mesh(
 new THREE.TorusGeometry(68, 1.4, 8, 100),
-materials.gold
+mat.gold
 );
 
-upperRing.rotation.x = Math.PI / 2;
-upperRing.position.y = 25;
-scene.add(upperRing);
+colosseumRing.rotation.x = Math.PI / 2;
+colosseumRing.position.y = 25;
+scene.add(colosseumRing);
 
 
 // ============================================================
-// 8. CASTLES AROUND THE ARENA
+// 8. FOUR GIANT CASTLES
 // ============================================================
 
 function createCastle(x, z, rotation = 0) {
-const castle = new THREE.Group();
-castle.position.set(x, 0, z);
-castle.rotation.y = rotation;
-scene.add(castle);
+const group = new THREE.Group();
+group.position.set(x, 0, z);
+group.rotation.y = rotation;
+scene.add(group);
 
-function castleBox(
-px, py, pz,
-w, h, d,
-material,
-collidable = true
-) {
-const obj = new THREE.Mesh(
+function part(px, py, pz, w, h, d, material, collision = true) {
+const object = new THREE.Mesh(
 new THREE.BoxGeometry(w, h, d),
 material
 );
 
-obj.position.set(px, py, pz);
-obj.castShadow = true;
-obj.receiveShadow = true;
+object.position.set(px, py, pz);
+object.castShadow = true;
+object.receiveShadow = true;
+group.add(object);
 
-castle.add(obj);
-
-if (collidable) {
+if (collision) {
 addCollider(
-x + px,
-py,
-z + pz,
-w,
-h,
-d
+x + px, py, z + pz,
+w, h, d
 );
 }
 
-return obj;
+return object;
 }
 
-// Main castle
-castleBox(
-0, 12, 0,
-48, 24, 40,
-materials.stone
-);
+part(0, 12, 0, 48, 24, 40, mat.stone);
 
-// Front gate
-castleBox(
-0, 7, 20.5,
-14, 14, 2,
-materials.darkMetal
-);
+// Main gate
+part(0, 7, 20, 14, 14, 2, mat.darkMetal);
+part(-9, 10, 20, 3, 20, 4, mat.gold);
+part(9, 10, 20, 3, 20, 4, mat.gold);
 
-castleBox(
--9, 10, 21,
-3, 20, 4,
-materials.gold
-);
-
-castleBox(
-9, 10, 21,
-3, 20, 4,
-materials.gold
-);
-
-// Four corner towers
 const corners = [
 [-20, -16],
 [20, -16],
@@ -487,92 +344,37 @@ const corners = [
 ];
 
 for (const [tx, tz] of corners) {
-castleBox(
-tx, 15, tz,
-10, 30, 10,
-materials.darkStone
-);
-
-castleBox(
-tx, 31, tz,
-13, 3, 13,
-materials.gold
-);
+part(tx, 15, tz, 10, 30, 10, mat.darkStone);
+part(tx, 31, tz, 13, 3, 13, mat.gold);
 
 const roof = new THREE.Mesh(
 new THREE.ConeGeometry(8, 13, 4),
-materials.darkMetal
+mat.darkMetal
 );
 
 roof.position.set(tx, 39, tz);
 roof.rotation.y = Math.PI / 4;
-castle.add(roof);
+group.add(roof);
 
-const banner = castleBox(
-tx, 22, tz + 5.5,
-4, 10, 0.3,
-materials.red,
-false
+const window = new THREE.Mesh(
+new THREE.BoxGeometry(3, 6, 0.4),
+mat.cyan
 );
 
-glowBar(
-x + tx,
-18,
-z + tz + 5.8,
-3,
-0.3,
-0.3,
-materials.gold
-);
+window.position.set(tx, 15, tz + 5.2);
+group.add(window);
 }
 
-// Glowing windows
-for (let i = -12; i <= 12; i += 12) {
-castleBox(
-i, 13, 20.3,
-3, 6, 0.4,
-materials.cyan,
-false
-);
-}
+part(0, 25, 0, 52, 2, 44, mat.darkMetal, false);
 
-// Castle roof
-castleBox(
-0, 25, 0,
-52, 2, 44,
-materials.darkMetal,
-false
-);
-
-// Decorative battlements
 for (let i = -20; i <= 20; i += 8) {
-castleBox(
-i, 27, -20,
-4, 4, 4,
-materials.stone,
-false
-);
-
-castleBox(
-i, 27, 20,
-4, 4, 4,
-materials.stone,
-false
-);
+part(i, 27, -20, 4, 4, 4, mat.stone, false);
+part(i, 27, 20, 4, 4, 4, mat.stone, false);
 }
 
-// Energy beacon
-const beacon = cylinder(
-x, 44, z,
-1, 1,
-12,
-materials.cyan
-);
-
-castle.add(beacon);
+makeCylinder(x, 44, z, 1, 1, 12, mat.cyan);
 }
 
-// Four giant castles
 createCastle(-145, -145, Math.PI / 4);
 createCastle(145, -145, -Math.PI / 4);
 createCastle(-145, 145, -Math.PI / 4);
@@ -580,65 +382,19 @@ createCastle(145, 145, Math.PI / 4);
 
 
 // ============================================================
-// 9. OUTER ARENA WALLS
+// 9. OUTER WALLS
 // ============================================================
 
-const wallHeight = 28;
-const wallThickness = 8;
+makeBox(0, 14, -210, 420, 28, 8, mat.darkStone, true);
+makeBox(0, 14, 210, 420, 28, 8, mat.darkStone, true);
+makeBox(-210, 14, 0, 8, 28, 420, mat.darkStone, true);
+makeBox(210, 14, 0, 8, 28, 420, mat.darkStone, true);
 
-box(
-0, wallHeight / 2, -ARENA_HALF,
-ARENA_SIZE, wallHeight, wallThickness,
-materials.darkStone,
-true
-);
-
-box(
-0, wallHeight / 2, ARENA_HALF,
-ARENA_SIZE, wallHeight, wallThickness,
-materials.darkStone,
-true
-);
-
-box(
--ARENA_HALF, wallHeight / 2, 0,
-wallThickness, wallHeight, ARENA_SIZE,
-materials.darkStone,
-true
-);
-
-box(
-ARENA_HALF, wallHeight / 2, 0,
-wallThickness, wallHeight, ARENA_SIZE,
-materials.darkStone,
-true
-);
-
-// Wall trim
 for (let i = -190; i <= 190; i += 20) {
-glowBar(
-i, 26, -ARENA_HALF,
-2, 2, 2,
-materials.cyan
-);
-
-glowBar(
-i, 26, ARENA_HALF,
-2, 2, 2,
-materials.cyan
-);
-
-glowBar(
--ARENA_HALF, 26, i,
-2, 2, 2,
-materials.cyan
-);
-
-glowBar(
-ARENA_HALF, 26, i,
-2, 2, 2,
-materials.cyan
-);
+makeBox(i, 26, -210, 2, 2, 2, mat.cyan);
+makeBox(i, 26, 210, 2, 2, 2, mat.cyan);
+makeBox(-210, 26, i, 2, 2, 2, mat.cyan);
+makeBox(210, 26, i, 2, 2, 2, mat.cyan);
 }
 
 
@@ -647,39 +403,12 @@ materials.cyan
 // ============================================================
 
 function createWatchtower(x, z) {
-box(
-x, 14, z,
-12, 28, 12,
-materials.stone,
-true
-);
+makeBox(x, 14, z, 12, 28, 12, mat.stone, true);
+makeBox(x, 29, z, 18, 3, 18, mat.gold);
 
-box(
-x, 29, z,
-18, 3, 18,
-materials.gold
-);
-
-cylinder(
-x, 36, z,
-10, 2,
-12,
-materials.darkMetal,
-4
-);
-
-cylinder(
-x, 44, z,
-1, 1,
-12,
-materials.cyan
-);
-
-sphere(
-x, 50, z,
-2,
-materials.blue
-);
+makeCylinder(x, 36, z, 10, 2, 12, mat.darkMetal, 4);
+makeCylinder(x, 44, z, 1, 1, 12, mat.cyan);
+makeSphere(x, 50, z, 2, mat.blue);
 }
 
 for (let i = -180; i <= 180; i += 90) {
@@ -691,52 +420,22 @@ createWatchtower(180, i);
 
 
 // ============================================================
-// 11. ENERGY PYLONS AND DECORATIONS
+// 11. ENERGY PYLONS AND PLATFORMS
 // ============================================================
 
 for (let i = 0; i < 16; i++) {
-const angle = (i / 16) * Math.PI * 2;
+const angle = i / 16 * Math.PI * 2;
+const x = Math.cos(angle) * 95;
+const z = Math.sin(angle) * 95;
 
-const radius = 95;
-
-const x = Math.cos(angle) * radius;
-const z = Math.sin(angle) * radius;
-
-cylinder(
-x, 5, z,
-2, 3,
-10,
-materials.darkMetal
-);
-
-cylinder(
-x, 11, z,
-1.2, 1.2,
-2,
-materials.cyan
-);
-
-sphere(
-x, 13, z,
-1.5,
-materials.blue
-);
+makeCylinder(x, 5, z, 2, 3, 10, mat.darkMetal);
+makeCylinder(x, 11, z, 1.2, 1.2, 2, mat.cyan);
+makeSphere(x, 13, z, 1.5, mat.blue);
 }
 
-// Floating platforms
 function createPlatform(x, y, z, width, depth) {
-box(
-x, y, z,
-width, 2, depth,
-materials.darkMetal,
-true
-);
-
-glowBar(
-x, y + 1.1, z,
-width, 0.25, 0.3,
-materials.cyan
-);
+makeBox(x, y, z, width, 2, depth, mat.darkMetal, true);
+makeBox(x, y + 1.1, z, width, 0.25, 0.3, mat.cyan);
 }
 
 createPlatform(-90, 8, 0, 30, 22);
@@ -746,381 +445,484 @@ createPlatform(0, 8, 90, 30, 22);
 
 
 // ============================================================
-// 12. INVISIBLE ROOF
+// 12. INVISIBLE FLIGHT CEILING
 // ============================================================
 
-const roofGeometry = new THREE.PlaneGeometry(
-ARENA_SIZE,
-ARENA_SIZE
-);
-
-const roofMaterial = new THREE.MeshBasicMaterial({
+const roof = new THREE.Mesh(
+new THREE.PlaneGeometry(ARENA_SIZE, ARENA_SIZE),
+new THREE.MeshBasicMaterial({
 transparent: true,
 opacity: 0,
 side: THREE.DoubleSide
-});
-
-const invisibleRoof = new THREE.Mesh(
-roofGeometry,
-roofMaterial
+})
 );
 
-invisibleRoof.rotation.x = -Math.PI / 2;
-invisibleRoof.position.y = ROOF_HEIGHT;
-scene.add(invisibleRoof);
+roof.rotation.x = -Math.PI / 2;
+roof.position.y = ROOF_HEIGHT;
+scene.add(roof);
 
 
 // ============================================================
-// 13. CHUCKLE NUTS CHARACTER
+// 13. CHUCKLE NUTS - CHARACTER MATERIALS
+// ============================================================
+
+const skin = new THREE.MeshStandardMaterial({
+color: 0xb97955,
+roughness: 0.88
+});
+
+const skinLight = new THREE.MeshStandardMaterial({
+color: 0xc98b68,
+roughness: 0.85
+});
+
+const hoodie = new THREE.MeshStandardMaterial({
+color: 0xe4b91b,
+roughness: 0.82
+});
+
+const hoodieShadow = new THREE.MeshStandardMaterial({
+color: 0xb88a0b,
+roughness: 0.9
+});
+
+const shirt = new THREE.MeshStandardMaterial({
+color: 0x15171b,
+roughness: 0.9
+});
+
+const pants = new THREE.MeshStandardMaterial({
+color: 0x22232b,
+roughness: 0.9
+});
+
+const shoes = new THREE.MeshStandardMaterial({
+color: 0x111318,
+roughness: 0.8
+});
+
+const hair = new THREE.MeshStandardMaterial({
+color: 0x17110f,
+roughness: 1
+});
+
+const hairHighlight = new THREE.MeshStandardMaterial({
+color: 0x30201b,
+roughness: 1
+});
+
+const redCape = new THREE.MeshStandardMaterial({
+color: 0xa90e20,
+roughness: 0.75,
+side: THREE.DoubleSide
+});
+
+
+// ============================================================
+// 14. CHARACTER ROOT
 // ============================================================
 
 const player = new THREE.Group();
 scene.add(player);
-
 player.position.set(0, 0, 85);
 
 const character = new THREE.Group();
 player.add(character);
 
-const skinMaterial = new THREE.MeshStandardMaterial({
-color: 0xb97955,
-roughness: 0.85
-});
 
-const hoodieMaterial = new THREE.MeshStandardMaterial({
-color: 0xe4b91b,
-roughness: 0.85
-});
+// Helper for character parts.
+// All geometry is positioned in character-local coordinates.
 
-const hoodieDarkMaterial = new THREE.MeshStandardMaterial({
-color: 0xa77a0a,
-roughness: 0.9
-});
-
-const shirtMaterial = new THREE.MeshStandardMaterial({
-color: 0x111318,
-roughness: 0.9
-});
-
-const pantsMaterial = new THREE.MeshStandardMaterial({
-color: 0x22232b,
-roughness: 0.9
-});
-
-const shoeMaterial = new THREE.MeshStandardMaterial({
-color: 0x171717,
-roughness: 0.85
-});
-
-const hairMaterial = new THREE.MeshStandardMaterial({
-color: 0x17120f,
-roughness: 1
-});
-
-const capeMaterial = new THREE.MeshStandardMaterial({
-color: 0x9e101b,
-roughness: 0.7,
-side: THREE.DoubleSide
-});
-
-const outlineMaterial = new THREE.MeshBasicMaterial({
-color: 0x08080b,
-side: THREE.BackSide
-});
-
-function characterMesh(
+function characterPart(
 geometry,
 material,
 x, y, z,
-sx = 1, sy = 1, sz = 1
+scaleX = 1,
+scaleY = 1,
+scaleZ = 1
 ) {
 const object = new THREE.Mesh(geometry, material);
 
 object.position.set(x, y, z);
-object.scale.set(sx, sy, sz);
+object.scale.set(scaleX, scaleY, scaleZ);
 object.castShadow = true;
 object.receiveShadow = true;
 
 character.add(object);
-
 return object;
 }
 
-function characterSphere(
+function characterBall(
 x, y, z,
-sx, sy, sz,
+scaleX, scaleY, scaleZ,
 material
 ) {
-return characterMesh(
+return characterPart(
 new THREE.SphereGeometry(1, 24, 20),
 material,
 x, y, z,
-sx, sy, sz
+scaleX, scaleY, scaleZ
 );
 }
 
-// Body
-characterSphere(
+
+// ============================================================
+// 15. BODY AND YELLOW ZIP-UP HOODIE
+// ============================================================
+
+// Shirt torso
+characterBall(
 0, 2.15, 0,
-0.62, 0.85, 0.38,
-hoodieMaterial
+0.49, 0.68, 0.34,
+shirt
 );
 
-// Shirt visible through hoodie
-characterSphere(
-0, 2.1, -0.365,
-0.34, 0.55, 0.06,
-shirtMaterial
+// Hoodie body
+characterBall(
+0, 2.18, 0.015,
+0.64, 0.82, 0.42,
+hoodie
 );
 
-// Hoodie front zipper
-characterMesh(
-new THREE.BoxGeometry(0.045, 1.35, 0.04),
-materials.gold,
-0, 2.15, -0.42
+// Hood behind neck
+characterBall(
+0, 2.9, 0.22,
+0.42, 0.32, 0.25,
+hoodieShadow
+);
+
+// Front shirt panel
+characterPart(
+new THREE.BoxGeometry(0.42, 0.65, 0.035),
+shirt,
+0, 2.15, -0.409
+);
+
+// Hoodie zipper
+characterPart(
+new THREE.BoxGeometry(0.035, 1.42, 0.035),
+mat.gold,
+0, 2.16, -0.438
+);
+
+// Hoodie zipper pull
+characterPart(
+new THREE.BoxGeometry(0.09, 0.16, 0.04),
+mat.gold,
+0, 2.78, -0.46
 );
 
 // Hoodie pocket
-characterMesh(
-new THREE.BoxGeometry(0.65, 0.23, 0.08),
-hoodieDarkMaterial,
-0, 1.7, -0.4
+characterPart(
+new THREE.BoxGeometry(0.65, 0.22, 0.06),
+hoodieShadow,
+0, 1.65, -0.4
 );
 
-// Spider graphic on shirt
-characterSphere(
-0, 2.2, -0.435,
-0.12, 0.15, 0.025,
-materials.black
+
+// ============================================================
+// 16. SPIDER SHIRT GRAPHIC
+// ============================================================
+
+characterBall(
+0, 2.2, -0.46,
+0.105, 0.13, 0.025,
+mat.black
 );
 
 for (let i = 0; i < 4; i++) {
 const side = i < 2 ? -1 : 1;
-const offset = i % 2 === 0 ? -1 : 1;
+const y = i % 2 === 0 ? 2.28 : 2.12;
 
-const leg = characterMesh(
-new THREE.BoxGeometry(0.06, 0.28, 0.05),
-materials.black,
-side * 0.04,
-2.2 + offset * 0.08,
--0.46
+const leg = characterPart(
+new THREE.BoxGeometry(0.035, 0.22, 0.025),
+mat.black,
+side * 0.1, y, -0.46
 );
 
-leg.rotation.z = side * 0.6;
+leg.rotation.z = side * 0.55;
 }
 
-// Neck
-characterMesh(
-new THREE.CylinderGeometry(
-0.22, 0.24, 0.55, 20
-),
-skinMaterial,
-0, 3.05, 0
+
+// ============================================================
+// 17. NECK AND HEAD
+// ============================================================
+
+// Longer visible neck
+characterPart(
+new THREE.CylinderGeometry(0.2, 0.23, 0.58, 20),
+skin,
+0, 3.13, 0
 );
 
 // Head
-const head = characterSphere(
-0, 3.65, -0.02,
-0.48, 0.57, 0.44,
-skinMaterial
+characterBall(
+0, 3.78, -0.025,
+0.47, 0.55, 0.43,
+skin
 );
 
-// Face
-characterSphere(
--0.18, 3.7, -0.42,
-0.065, 0.09, 0.035,
-materials.black
-);
+// Cheeks
+characterBall(-0.29, 3.61, -0.31, 0.17, 0.19, 0.13, skinLight);
+characterBall(0.29, 3.61, -0.31, 0.17, 0.19, 0.13, skinLight);
 
-characterSphere(
-0.18, 3.7, -0.42,
-0.065, 0.09, 0.035,
-materials.black
-);
+// Ears
+characterBall(-0.47, 3.77, -0.02, 0.105, 0.16, 0.12, skin);
+characterBall(0.47, 3.77, -0.02, 0.105, 0.16, 0.12, skin);
+
+// Eyes
+characterBall(-0.17, 3.85, -0.425, 0.065, 0.085, 0.035, mat.black);
+characterBall(0.17, 3.85, -0.425, 0.065, 0.085, 0.035, mat.black);
+
+// Small eye highlights
+characterBall(-0.185, 3.88, -0.455, 0.018, 0.025, 0.012, skinLight);
+characterBall(0.155, 3.88, -0.455, 0.018, 0.025, 0.012, skinLight);
 
 // Nose
-characterSphere(
-0, 3.55, -0.47,
-0.09, 0.12, 0.1,
-skinMaterial
+characterBall(0, 3.69, -0.48, 0.085, 0.12, 0.09, skin);
+
+// Mouth
+const mouth = characterPart(
+new THREE.TorusGeometry(0.105, 0.018, 8, 24, Math.PI),
+mat.black,
+0, 3.57, -0.455
 );
 
-// Smile
-characterMesh(
-new THREE.TorusGeometry(0.13, 0.025, 8, 20, Math.PI),
-materials.black,
-0, 3.43, -0.47
-);
-
-// Curly hair base
-characterSphere(
-0, 4.05, 0.01,
-0.5, 0.35, 0.46,
-hairMaterial
-);
-
-// Individual curls
-for (let i = 0; i < 24; i++) {
-const angle = (i / 24) * Math.PI * 2;
-
-const x = Math.cos(angle) * 0.39;
-const z = Math.sin(angle) * 0.34;
-
-characterSphere(
-x,
-4.12 + Math.sin(i * 2.1) * 0.08,
-z,
-0.15, 0.15, 0.15,
-hairMaterial
-);
-}
-
-for (let i = 0; i < 8; i++) {
-characterSphere(
-(Math.random() - 0.5) * 0.7,
-4.3 + Math.random() * 0.08,
-(Math.random() - 0.5) * 0.5,
-0.13, 0.13, 0.13,
-hairMaterial
-);
-}
+mouth.rotation.z = Math.PI;
 
 
 // ============================================================
-// 14. ARMS AND LEGS
+// 18. ATTACHED CURLY HAIR
 // ============================================================
 
-const leftArm = new THREE.Group();
-leftArm.position.set(-0.63, 2.65, 0);
-character.add(leftArm);
-
-const rightArm = new THREE.Group();
-rightArm.position.set(0.63, 2.65, 0);
-character.add(rightArm);
-
-function makeArm(group) {
-const upper = new THREE.Mesh(
-new THREE.CapsuleGeometry(0.19, 0.55, 4, 12),
-hoodieMaterial
+// Hair cap sits directly on the skull.
+characterBall(
+0, 4.12, 0.015,
+0.49, 0.29, 0.45,
+hair
 );
 
-upper.position.y = -0.35;
-upper.rotation.z = 0.12;
-upper.castShadow = true;
-group.add(upper);
+// Curls around the hairline and top.
+// Every curl is attached to the head area.
+// No random floating curls are created.
+
+const curls = [
+[-0.37, 4.12, -0.18, 0.15],
+[-0.23, 4.24, -0.27, 0.14],
+[-0.07, 4.30, -0.27, 0.15],
+[0.11, 4.29, -0.26, 0.15],
+[0.28, 4.20, -0.21, 0.15],
+[0.39, 4.10, -0.10, 0.14],
+[-0.42, 4.02, 0.03, 0.14],
+[0.42, 4.02, 0.03, 0.14],
+[-0.34, 4.16, 0.19, 0.15],
+[-0.19, 4.27, 0.25, 0.14],
+[0, 4.32, 0.27, 0.15],
+[0.19, 4.27, 0.25, 0.14],
+[0.34, 4.16, 0.19, 0.15],
+[-0.28, 4.06, 0.32, 0.14],
+[-0.10, 4.14, 0.37, 0.14],
+[0.10, 4.14, 0.37, 0.14],
+[0.28, 4.06, 0.32, 0.14]
+];
+
+for (let i = 0; i < curls.length; i++) {
+const [x, y, z, radius] = curls[i];
+
+characterBall(
+x, y, z,
+radius, radius, radius,
+i % 3 === 0 ? hairHighlight : hair
+);
+}
+
+// A few small front curls
+characterBall(-0.22, 4.08, -0.35, 0.12, 0.13, 0.12, hair);
+characterBall(0, 4.12, -0.39, 0.13, 0.13, 0.12, hair);
+characterBall(0.22, 4.08, -0.35, 0.12, 0.13, 0.12, hair);
+
+
+// ============================================================
+// 19. ARMS
+// ============================================================
+
+function createArm(side) {
+const pivot = new THREE.Group();
+
+pivot.position.set(side * 0.62, 2.65, 0);
+character.add(pivot);
+
+const upperArm = new THREE.Mesh(
+new THREE.CapsuleGeometry(0.19, 0.48, 5, 12),
+hoodie
+);
+
+upperArm.position.y = -0.3;
+upperArm.rotation.z = side * -0.08;
+upperArm.castShadow = true;
+pivot.add(upperArm);
+
+const cuff = new THREE.Mesh(
+new THREE.CylinderGeometry(0.17, 0.17, 0.12, 16),
+hoodieShadow
+);
+
+cuff.position.y = -0.61;
+pivot.add(cuff);
 
 const hand = new THREE.Mesh(
-new THREE.SphereGeometry(0.19, 16, 12),
-skinMaterial
+new THREE.SphereGeometry(0.17, 18, 14),
+skin
 );
 
-hand.position.y = -0.78;
+hand.position.y = -0.77;
 hand.castShadow = true;
-group.add(hand);
+pivot.add(hand);
+
+return pivot;
 }
 
-makeArm(leftArm);
-makeArm(rightArm);
+const leftArm = createArm(-1);
+const rightArm = createArm(1);
 
-const leftLeg = new THREE.Group();
-leftLeg.position.set(-0.28, 1.4, 0);
-character.add(leftLeg);
 
-const rightLeg = new THREE.Group();
-rightLeg.position.set(0.28, 1.4, 0);
-character.add(rightLeg);
+// ============================================================
+// 20. LEGS AND SHOES
+// ============================================================
 
-function makeLeg(group) {
+function createLeg(side) {
+const pivot = new THREE.Group();
+
+pivot.position.set(side * 0.28, 1.48, 0);
+character.add(pivot);
+
 const leg = new THREE.Mesh(
-new THREE.CapsuleGeometry(0.2, 0.75, 4, 12),
-pantsMaterial
+new THREE.CapsuleGeometry(0.21, 0.67, 5, 12),
+pants
 );
 
-leg.position.y = -0.45;
+leg.position.y = -0.4;
 leg.castShadow = true;
-group.add(leg);
+pivot.add(leg);
 
 const shoe = new THREE.Mesh(
 new THREE.BoxGeometry(0.42, 0.23, 0.65),
-shoeMaterial
+shoes
 );
 
-shoe.position.set(0, -0.96, -0.12);
+shoe.position.set(0, -0.91, -0.12);
 shoe.castShadow = true;
-group.add(shoe);
+pivot.add(shoe);
+
+const sole = new THREE.Mesh(
+new THREE.BoxGeometry(0.43, 0.055, 0.66),
+mat.gold
+);
+
+sole.position.set(0, -1.04, -0.12);
+pivot.add(sole);
+
+return pivot;
 }
 
-makeLeg(leftLeg);
-makeLeg(rightLeg);
+const leftLeg = createLeg(-1);
+const rightLeg = createLeg(1);
 
 
 // ============================================================
-// 15. CURVED RED CAPE
+// 21. FLOWING CAPE
 // ============================================================
 
-const capeShape = new THREE.Shape();
+// Build the cape as a flexible grid.
+// Its top is attached behind the shoulders.
 
-capeShape.moveTo(-0.55, 0);
-capeShape.quadraticCurveTo(-0.9, -0.8, -0.8, -1.7);
-capeShape.quadraticCurveTo(-0.6, -2.15, -0.3, -2.0);
-capeShape.quadraticCurveTo(0, -2.25, 0.3, -2.0);
-capeShape.quadraticCurveTo(0.6, -2.15, 0.8, -1.7);
-capeShape.quadraticCurveTo(0.9, -0.8, 0.55, 0);
-capeShape.lineTo(-0.55, 0);
+const capeRows = 12;
+const capeColumns = 10;
 
-const capeGeometry = new THREE.ShapeGeometry(
-capeShape,
-16
+const capePositions = [];
+const capeIndices = [];
+
+for (let row = 0; row <= capeRows; row++) {
+const v = row / capeRows;
+
+for (let column = 0; column <= capeColumns; column++) {
+const u = column / capeColumns;
+
+const x = (u - 0.5) * (1.1 + v * 0.45);
+const y = -v * 2.15;
+const z = 0.02;
+
+capePositions.push(x, y, z);
+}
+}
+
+for (let row = 0; row < capeRows; row++) {
+for (let column = 0; column < capeColumns; column++) {
+const a = row * (capeColumns + 1) + column;
+const b = a + capeColumns + 1;
+
+capeIndices.push(a, b, a + 1);
+capeIndices.push(b, b + 1, a + 1);
+}
+}
+
+const capeGeometry = new THREE.BufferGeometry();
+
+capeGeometry.setAttribute(
+'position',
+new THREE.Float32BufferAttribute(capePositions, 3)
 );
 
-const cape = new THREE.Mesh(
-capeGeometry,
-capeMaterial
-);
+capeGeometry.setIndex(capeIndices);
+capeGeometry.computeVertexNormals();
 
-cape.position.set(0, 2.75, 0.35);
-cape.rotation.x = 0.05;
+const cape = new THREE.Mesh(capeGeometry, redCape);
+cape.position.set(0, 2.85, 0.38);
 cape.castShadow = true;
-
 character.add(cape);
 
+const capeBasePositions = capePositions.slice();
 
-// ============================================================
-// 16. CHARACTER OUTLINE
-// ============================================================
+function animateCape(time, flying) {
+const positions = cape.geometry.attributes.position;
 
-function addOutline(object, scale = 1.035) {
-if (!object.geometry) return;
+for (let row = 0; row <= capeRows; row++) {
+const v = row / capeRows;
 
-const outline = new THREE.Mesh(
-object.geometry,
-outlineMaterial
-);
+for (let column = 0; column <= capeColumns; column++) {
+const index = row * (capeColumns + 1) + column;
+const base = index * 3;
 
-outline.position.copy(object.position);
-outline.rotation.copy(object.rotation);
-outline.scale.copy(object.scale).multiplyScalar(scale);
+const x = capeBasePositions[base];
+const y = capeBasePositions[base + 1];
 
-object.add(outline);
+const wave = Math.sin(time * (flying ? 8 : 3) + v * 5 + x * 4);
+
+const movement = flying ? 0.48 : 0.12;
+
+positions.array[base] = x + wave * v * movement;
+positions.array[base + 1] = y;
+positions.array[base + 2] =
+capeBasePositions[base + 2] +
+v * (flying ? 0.9 : 0.15) +
+wave * v * 0.35;
+}
 }
 
-// Subtle comic-book outlines on major body parts
-for (const object of character.children) {
-if (object.isMesh && object !== cape) {
-addOutline(object, 1.025);
-}
+positions.needsUpdate = true;
+cape.geometry.computeVertexNormals();
 }
 
 
 // ============================================================
-// 17. COLLISION SYSTEM
+// 22. CHARACTER COLLISION
 // ============================================================
 
-const PLAYER_RADIUS = 0.65;
-const PLAYER_HEIGHT = 4.2;
+const PLAYER_RADIUS = 0.58;
+const PLAYER_HEIGHT = 4.3;
 
 function collidesWithWorld(x, y, z) {
-const playerMinY = y + 0.1;
+const playerMinY = y + 0.05;
 const playerMaxY = y + PLAYER_HEIGHT;
 
 for (const obstacle of worldColliders) {
@@ -1161,7 +963,6 @@ function movePlayerWithCollision(direction, distance) {
 const oldX = player.position.x;
 const oldZ = player.position.z;
 
-// Move on X
 player.position.x += direction.x * distance;
 
 if (
@@ -1174,7 +975,6 @@ player.position.z
 player.position.x = oldX;
 }
 
-// Move on Z
 player.position.z += direction.z * distance;
 
 if (
@@ -1187,7 +987,6 @@ player.position.z
 player.position.z = oldZ;
 }
 
-// Arena boundaries
 player.position.x = THREE.MathUtils.clamp(
 player.position.x,
 -ARENA_LIMIT,
@@ -1203,28 +1002,19 @@ ARENA_LIMIT
 
 
 // ============================================================
-// 18. CONTROLS
+// 23. CONTROLS
 // ============================================================
 
 const keys = {};
 
 let yaw = 0;
-let pitch = 0.15;
-
+let pitch = 0.16;
 let isFlying = false;
 let verticalVelocity = 0;
-
 let isGrounded = true;
-
-const clock = new THREE.Clock();
 
 window.addEventListener('keydown', (event) => {
 keys[event.code] = true;
-
-if (event.code === 'KeyF') {
-isFlying = !isFlying;
-verticalVelocity = 0;
-}
 
 if (event.code === 'Space') {
 event.preventDefault();
@@ -1234,6 +1024,11 @@ verticalVelocity = 10;
 isGrounded = false;
 }
 }
+
+if (event.code === 'KeyF' && !event.repeat) {
+isFlying = !isFlying;
+verticalVelocity = 0;
+}
 });
 
 window.addEventListener('keyup', (event) => {
@@ -1242,7 +1037,7 @@ keys[event.code] = false;
 
 
 // ============================================================
-// 19. MOUSE CAMERA
+// 24. MOUSE CAMERA
 // ============================================================
 
 renderer.domElement.addEventListener('click', () => {
@@ -1259,35 +1054,31 @@ return;
 yaw -= event.movementX * 0.0025;
 pitch -= event.movementY * 0.0025;
 
-pitch = THREE.MathUtils.clamp(
-pitch,
--0.7,
-0.9
-);
+pitch = THREE.MathUtils.clamp(pitch, -0.65, 0.8);
 });
 
 
 // ============================================================
-// 20. HUD
+// 25. HUD
 // ============================================================
 
 const hud = document.createElement('div');
 
 hud.style.position = 'fixed';
-hud.style.left = '20px';
-hud.style.top = '20px';
+hud.style.left = '18px';
+hud.style.top = '18px';
+hud.style.padding = '13px 17px';
 hud.style.color = 'white';
 hud.style.fontFamily = 'Arial, sans-serif';
-hud.style.fontSize = '15px';
-hud.style.padding = '14px 18px';
-hud.style.background = 'rgba(5, 10, 25, 0.75)';
-hud.style.border = '1px solid #00cfff';
-hud.style.borderRadius = '10px';
-hud.style.zIndex = '10';
+hud.style.fontSize = '14px';
 hud.style.lineHeight = '1.7';
+hud.style.background = 'rgba(5, 10, 25, 0.8)';
+hud.style.border = '1px solid #00dfff';
+hud.style.borderRadius = '9px';
+hud.style.zIndex = '10';
 
 hud.innerHTML = `
-<strong style="color:#00dfff;font-size:18px;">
+<strong style="color:#00dfff;font-size:18px">
 THE TRAGIC 3
 </strong><br>
 CHUCKLE NUTS<br>
@@ -1303,19 +1094,18 @@ document.body.appendChild(hud);
 
 
 // ============================================================
-// 21. MENU BUTTON
+// 26. MENU BUTTON
 // ============================================================
 
 const menuButton = document.createElement('button');
 
 menuButton.innerText = 'MENU';
-
 menuButton.style.position = 'fixed';
-menuButton.style.top = '20px';
-menuButton.style.right = '20px';
+menuButton.style.top = '18px';
+menuButton.style.right = '18px';
 menuButton.style.padding = '12px 24px';
-menuButton.style.background = '#17243a';
 menuButton.style.color = 'white';
+menuButton.style.background = '#17243a';
 menuButton.style.border = '2px solid #00dfff';
 menuButton.style.borderRadius = '8px';
 menuButton.style.fontSize = '16px';
@@ -1331,36 +1121,30 @@ document.body.appendChild(menuButton);
 
 
 // ============================================================
-// 22. CAMERA FOLLOW
+// 27. CAMERA FOLLOW
 // ============================================================
 
-const cameraOffset = new THREE.Vector3();
-
 function updateCamera() {
-const distance = 9;
+const distance = 8.5;
 
-const horizontalDistance = Math.cos(pitch) * distance;
+const horizontal = Math.cos(pitch) * distance;
 
-cameraOffset.set(
-Math.sin(yaw) * horizontalDistance,
-3 + Math.sin(pitch) * distance,
-Math.cos(yaw) * horizontalDistance
+const offset = new THREE.Vector3(
+Math.sin(yaw) * horizontal,
+2.8 + Math.sin(pitch) * distance,
+Math.cos(yaw) * horizontal
 );
 
-const targetPosition = player.position.clone();
+const target = player.position.clone();
+target.y += 2.8;
 
-targetPosition.y += 3.1;
-
-camera.position.copy(
-targetPosition.clone().add(cameraOffset)
-);
-
-camera.lookAt(targetPosition);
+camera.position.copy(target).add(offset);
+camera.lookAt(target);
 }
 
 
 // ============================================================
-// 23. MOVEMENT AND FLIGHT
+// 28. MOVEMENT
 // ============================================================
 
 function updateMovement(delta) {
@@ -1376,38 +1160,35 @@ Math.cos(yaw),
 -Math.sin(yaw)
 );
 
-const movementDirection = new THREE.Vector3();
+const direction = new THREE.Vector3();
 
-if (keys['KeyW']) movementDirection.add(forward);
-if (keys['KeyS']) movementDirection.sub(forward);
-if (keys['KeyD']) movementDirection.add(right);
-if (keys['KeyA']) movementDirection.sub(right);
+if (keys.KeyW || keys['KeyW']) direction.add(forward);
+if (keys.KeyS) direction.sub(forward);
+if (keys.KeyD) direction.add(right);
+if (keys.KeyA) direction.sub(right);
 
-if (movementDirection.lengthSq() > 0) {
-movementDirection.normalize();
+if (direction.lengthSq() > 0) {
+direction.normalize();
 }
 
-const running = keys['ShiftLeft'] || keys['ShiftRight'];
+const running = keys.ShiftLeft || keys.ShiftRight;
 
-let currentSpeed = running ? 18 : 10;
+let speed = running ? 17 : 10;
 
 if (isFlying) {
-currentSpeed = running ? 30 : 19;
+speed = running ? 28 : 19;
 }
 
-if (movementDirection.lengthSq() > 0) {
-movePlayerWithCollision(
-movementDirection,
-currentSpeed * delta
-);
+if (direction.lengthSq() > 0) {
+movePlayerWithCollision(direction, speed * delta);
 }
 
 if (isFlying) {
-if (keys['Space']) {
+if (keys.Space) {
 player.position.y += 22 * delta;
 }
 
-if (keys['ControlLeft'] || keys['ControlRight']) {
+if (keys.ControlLeft || keys.ControlRight) {
 player.position.y -= 22 * delta;
 }
 
@@ -1415,7 +1196,6 @@ verticalVelocity = 0;
 
 } else {
 verticalVelocity -= 24 * delta;
-
 player.position.y += verticalVelocity * delta;
 
 if (player.position.y <= 0) {
@@ -1425,7 +1205,6 @@ isGrounded = true;
 }
 }
 
-// Invisible roof limit
 if (player.position.y > ROOF_HEIGHT - PLAYER_HEIGHT) {
 player.position.y = ROOF_HEIGHT - PLAYER_HEIGHT;
 verticalVelocity = 0;
@@ -1436,20 +1215,17 @@ player.position.y = 0;
 verticalVelocity = 0;
 }
 
-// Face the direction of movement
-if (movementDirection.lengthSq() > 0) {
-const targetRotation = Math.atan2(
-movementDirection.x,
-movementDirection.z
+if (direction.lengthSq() > 0) {
+player.rotation.y = Math.atan2(
+direction.x,
+direction.z
 );
-
-player.rotation.y = targetRotation;
 }
 }
 
 
 // ============================================================
-// 24. CHARACTER ANIMATIONS
+// 29. CHARACTER ANIMATION
 // ============================================================
 
 let animationTime = 0;
@@ -1458,30 +1234,22 @@ function updateCharacterAnimation(delta) {
 animationTime += delta;
 
 const moving =
-keys['KeyW'] ||
-keys['KeyA'] ||
-keys['KeyS'] ||
-keys['KeyD'];
+keys.KeyW || keys.KeyA ||
+keys.KeyS || keys.KeyD;
 
-const running =
-keys['ShiftLeft'] ||
-keys['ShiftRight'];
+const running = keys.ShiftLeft || keys.ShiftRight;
 
 if (isFlying) {
-character.rotation.x = -0.2;
+character.rotation.x = -0.18;
 
-leftArm.rotation.x = -1.4;
-rightArm.rotation.x = -1.4;
+leftArm.rotation.x = -1.35;
+rightArm.rotation.x = -1.35;
 
-leftArm.rotation.z = -0.35;
-rightArm.rotation.z = 0.35;
+leftArm.rotation.z = -0.3;
+rightArm.rotation.z = 0.3;
 
-leftLeg.rotation.x = -0.35;
-rightLeg.rotation.x = 0.35;
-
-cape.rotation.x = -0.35;
-cape.rotation.z =
-Math.sin(animationTime * 5) * 0.1;
+leftLeg.rotation.x = -0.3;
+rightLeg.rotation.x = 0.3;
 
 } else if (moving) {
 const speed = running ? 12 : 8;
@@ -1498,55 +1266,40 @@ Math.sin(animationTime * speed + Math.PI) * 0.5;
 rightArm.rotation.x =
 Math.sin(animationTime * speed) * 0.5;
 
-character.rotation.x = 0;
+leftArm.rotation.z = 0;
+rightArm.rotation.z = 0;
 
-cape.rotation.x =
-Math.sin(animationTime * 6) * 0.08;
+character.rotation.x = 0;
 
 } else {
 leftLeg.rotation.x = 0;
 rightLeg.rotation.x = 0;
 
 leftArm.rotation.x =
-Math.sin(animationTime * 2) * 0.035;
+Math.sin(animationTime * 2) * 0.04;
 
 rightArm.rotation.x =
-Math.sin(animationTime * 2) * 0.035;
+Math.sin(animationTime * 2) * 0.04;
 
-character.position.y =
-Math.sin(animationTime * 2) * 0.035;
+leftArm.rotation.z = 0;
+rightArm.rotation.z = 0;
 
 character.rotation.x = 0;
-
-cape.rotation.x =
-Math.sin(animationTime * 2) * 0.04;
-}
 }
 
+character.position.y = moving
+? Math.abs(Math.sin(animationTime * 8)) * 0.045
+: Math.sin(animationTime * 2) * 0.025;
 
-// ============================================================
-// 25. ENERGY EFFECTS
-// ============================================================
-
-let energyTime = 0;
-
-function updateEnergyEffects(delta) {
-energyTime += delta;
-
-blueLight.intensity =
-150 + Math.sin(energyTime * 2) * 35;
-
-purpleLight.intensity =
-110 + Math.sin(energyTime * 1.5) * 30;
-
-cyanLight.intensity =
-110 + Math.sin(energyTime * 2.5) * 35;
+animateCape(animationTime, isFlying);
 }
 
 
 // ============================================================
-// 26. MAIN GAME LOOP
+// 30. MAIN GAME LOOP
 // ============================================================
+
+const clock = new THREE.Clock();
 
 function update() {
 requestAnimationFrame(update);
@@ -1555,8 +1308,16 @@ const delta = Math.min(clock.getDelta(), 0.04);
 
 updateMovement(delta);
 updateCharacterAnimation(delta);
-updateEnergyEffects(delta);
 updateCamera();
+
+blueLight.intensity =
+150 + Math.sin(animationTime * 2) * 30;
+
+purpleLight.intensity =
+110 + Math.sin(animationTime * 1.5) * 25;
+
+cyanLight.intensity =
+110 + Math.sin(animationTime * 2.5) * 30;
 
 renderer.render(scene, camera);
 }
@@ -1565,13 +1326,11 @@ update();
 
 
 // ============================================================
-// 27. WINDOW RESIZE
+// 31. WINDOW RESIZE
 // ============================================================
 
 window.addEventListener('resize', () => {
-camera.aspect =
-window.innerWidth / window.innerHeight;
-
+camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 
 renderer.setSize(
@@ -1584,5 +1343,5 @@ Math.min(window.devicePixelRatio, 2)
 );
 });
 
-console.log('THE TRAGIC 3 - BATTLE ARENA LOADED');
-console.log('Chuckle Nuts is ready for battle!');
+console.log('THE TRAGIC 3 - REBUILT CHARACTER EDITION LOADED');
+console.log('CHUCKLE NUTS IS READY FOR BATTLE!');
