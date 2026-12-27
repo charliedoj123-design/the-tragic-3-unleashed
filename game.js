@@ -1217,8 +1217,8 @@ verticalVelocity = 0;
 
 if (direction.lengthSq() > 0) {
 player.rotation.y = Math.atan2(
-direction.x,
-direction.z
+-direction.x,
+-direction.z
 );
 }
 }
